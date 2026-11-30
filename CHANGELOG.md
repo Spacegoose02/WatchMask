@@ -4,6 +4,25 @@ Releases are tagged with date-based versions (`vYY.M.D`). Each tag builds and
 publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
 `:release`.
 
+## v26.11.30
+
+### Fixes
+
+- Adding a new movie or show (for example from Add to List) no longer fails
+  with a 500 when the database's `app_item` table has a column Watchmask
+  doesn't define, such as `watch_providers_us`. A migration lets those unknown
+  columns be empty so new items save.
+
+### Security
+
+- `virtualenv` updated to 21.15.14 for PYSEC-2026-4402.
+
+### Upgrade notes
+
+- One database migration (`app.0217`). On PostgreSQL it removes the NOT NULL
+  rule only from `app_item` columns that Watchmask doesn't define and that have
+  no default. It changes no data and does nothing on SQLite.
+
 ## v26.11.15
 
 ### New
