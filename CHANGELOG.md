@@ -23,6 +23,8 @@ publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
   Servers on your LAN or on localhost keep working.
 - A rejected BingeBandit webhook no longer logs the token it was sent with.
 - `filelock` updated to 4.3.3 for a batch of new advisories.
+- The Tailwind build tooling now uses `tar` 8.1.5 (npm override) for a batch of
+  `node-tar` advisories. Only the CSS build uses it; the container doesn't.
 
 ### Polish
 
