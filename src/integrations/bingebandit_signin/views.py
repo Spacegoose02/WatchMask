@@ -18,6 +18,7 @@ from django.utils.decorators import method_decorator
 from django.utils.http import urlencode
 
 from integrations.bingebandit_signin.provider import BingeBanditProvider
+from integrations.safe_fetch import send_to_self_hosted
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +44,8 @@ def _server(provider):
 def _start_link(server):
     """Ask BingeBandit for a code to approve; return its poll token and link."""
     try:
-        response = requests.post(
+        response = send_to_self_hosted(
+            requests.post,
             f"{server}/api/link/start",
             json={"device": DEVICE_NAME},
             timeout=10,
@@ -64,7 +66,8 @@ def _start_link(server):
 
 def _poll_link(server, poll_token):
     """Return BingeBandit's user once the code is approved, else a status."""
-    response = requests.get(
+    response = send_to_self_hosted(
+        requests.get,
         f"{server}/api/link/poll",
         params={"token": poll_token},
         timeout=10,
@@ -78,7 +81,8 @@ def _poll_link(server, poll_token):
     # The approval hands over a full BingeBandit session. Watchmask only
     # needed to learn who approved it, so end that session straight away.
     try:
-        requests.post(
+        send_to_self_hosted(
+            requests.post,
             f"{server}/api/auth/logout",
             headers={"Authorization": f"Bearer {data['token']}"},
             timeout=5,

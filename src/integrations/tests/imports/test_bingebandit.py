@@ -103,7 +103,10 @@ class BingeBanditViewTests(TestCase):
         )
 
     @patch("integrations.tasks.sync_bingebandit_library.delay")
-    @patch("integrations.bingebandit.BingeBanditClient.get_me", return_value={"username": "alice"})
+    @patch(
+        "integrations.bingebandit.BingeBanditClient.get_me",
+        return_value={"id": 7, "username": "alice"},
+    )
     def test_connect_stores_encrypted_key_and_filters_webhooks_to_user(self, _mock_me, _mock_sync):
         response = self.client.post(
             reverse("bingebandit_connect"),
@@ -115,6 +118,17 @@ class BingeBanditViewTests(TestCase):
         self.assertEqual(account.base_url, "http://bb.local")
         self.assertEqual(helpers.decrypt(account.api_key), "bb_key")
         self.assertEqual(account.webhook_usernames, "alice")
+        self.assertEqual(account.remote_user_id, "7")
+
+    @patch("integrations.bingebandit.requests.request")
+    def test_connect_refuses_cloud_metadata_address(self, mock_request):
+        self.client.post(
+            reverse("bingebandit_connect"),
+            {"base_url": "http://169.254.169.254", "api_key": "bb_key"},
+        )
+
+        mock_request.assert_not_called()
+        self.assertFalse(BingeBanditAccount.objects.filter(user=self.user).exists())
 
     @patch(
         "integrations.bingebandit.BingeBanditClient.get_me",

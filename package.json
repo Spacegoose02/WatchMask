@@ -4,5 +4,8 @@
   "devDependencies": {
     "@tailwindcss/cli": "4.1.11",
     "tailwindcss": "4.1.11"
+  },
+  "overrides": {
+    "tar": "^8.1.5"
   }
 }

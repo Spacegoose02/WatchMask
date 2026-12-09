@@ -109,22 +109,28 @@ def save_provider(
     return app
 
 
-def _bingebandit_connection_owner(app, username):
+def _bingebandit_connection_owner(app, uid, username):
     """Return the one user who connected this BingeBandit user's API key.
 
     Connecting BingeBandit under Settings > Integrations already proved who
     they are on that server, so their first BingeBandit sign-in links to it.
+    Cards match on the BingeBandit user id, since a username can be renamed
+    and then taken by someone else. Only a card whose id isn't known yet
+    (connected before it was stored) falls back to the username.
     """
+    from django.db.models import Q
+
     from integrations.models import BingeBanditAccount
 
     host = urlparse(app.settings.get("server_url", "")).netloc.lower()
-    if not username or not host:
+    if not uid or not host:
         return None
+    match = Q(remote_user_id=uid)
+    if username:
+        match |= Q(remote_user_id="", username__iexact=username)
     owners = [
         account.user
-        for account in BingeBanditAccount.objects.filter(
-            username__iexact=username,
-        ).select_related("user")
+        for account in BingeBanditAccount.objects.filter(match).select_related("user")
         if urlparse(account.base_url).netloc.lower() == host
     ]
     return owners[0] if len(owners) == 1 else None
@@ -159,9 +165,12 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
             return
         user = _bingebandit_connection_owner(
             app,
+            sociallogin.account.uid,
             sociallogin.account.extra_data.get("username", ""),
         )
-        if user and user.is_active:
+        # Never auto-link an admin: a BingeBandit admin could approve a code
+        # as that user. Admins link a sign-in themselves under Settings.
+        if user and user.is_active and not (user.is_staff or user.is_superuser):
             sociallogin.connect(request, user)
 
     def is_open_for_signup(self, request, sociallogin):

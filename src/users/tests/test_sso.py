@@ -184,6 +184,7 @@ class BingeBanditSignInTests(TestCase):
             f"{BB_URL}/api/auth/logout",
             headers={"Authorization": "Bearer sess"},
             timeout=5,
+            allow_redirects=False,
         )
         return self.client.get(approved["next"])
 
@@ -213,6 +214,47 @@ class BingeBanditSignInTests(TestCase):
                 user=user, provider="bingebandit", uid="7"
             ).exists(),
         )
+
+    def test_connected_integration_links_on_user_id(self, requests_mock):
+        """A card that knows the BingeBandit user id links on it, renamed or not."""
+        user = User.objects.create_user(username="sam", password="pw")
+        BingeBanditAccount.objects.create(
+            user=user,
+            base_url=BB_URL,
+            api_key="x",
+            username="old-name",
+            remote_user_id="7",
+        )
+        self._sign_in(requests_mock, {"id": 7, "username": "sammy"})
+        self.assertEqual(self._signed_in_user(), user)
+
+    def test_connected_admin_is_not_auto_linked(self, requests_mock):
+        """An admin's account is never linked by a BingeBandit sign-in alone."""
+        user = User.objects.create_user(username="sam", password="pw", is_staff=True)
+        BingeBanditAccount.objects.create(
+            user=user,
+            base_url=BB_URL,
+            api_key="x",
+            username="sammy",
+            remote_user_id="7",
+        )
+        self._sign_in(requests_mock, {"id": 7, "username": "sammy"})
+        self.assertIsNone(self._signed_in_user())
+        self.assertFalse(SocialAccount.objects.filter(user=user).exists())
+
+    def test_taken_over_username_does_not_link(self, requests_mock):
+        """Someone who later took a connected user's old username isn't linked."""
+        user = User.objects.create_user(username="sam", password="pw")
+        BingeBanditAccount.objects.create(
+            user=user,
+            base_url=BB_URL,
+            api_key="x",
+            username="sammy",
+            remote_user_id="7",
+        )
+        self._sign_in(requests_mock, {"id": 8, "username": "sammy"})
+        self.assertIsNone(self._signed_in_user())
+        self.assertFalse(SocialAccount.objects.filter(user=user).exists())
 
     def test_connection_on_another_server_does_not_link(self, requests_mock):
         """The same username on a different BingeBandit server is someone else."""

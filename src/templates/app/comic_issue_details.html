@@ -204,7 +204,7 @@
             <div x-ref="synopsisEl"
                  :class="isClamped && !isExpanded ? 'line-clamp-3' : ''"
                  class="text-[var(--color-text-secondary)] text-pretty prose prose-invert prose-sm max-w-none">
-              {{ media.synopsis|safe }}
+              {{ media.synopsis|linebreaksbr }}
             </div>
             <button x-show="isClamped"
                     @click="isExpanded = !isExpanded"

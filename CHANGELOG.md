@@ -4,6 +4,39 @@ Releases are tagged with date-based versions (`vYY.M.D`). Each tag builds and
 publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
 `:release`.
 
+## Unreleased
+
+### Security
+
+- Comic issue pages show the synopsis as text. A ComicVine or GCD description
+  with HTML in it could run a script in the viewer's session.
+- Sign in with BingeBandit links to a connected Integrations card by
+  BingeBandit user id instead of username, so someone who takes over a renamed
+  user's old username isn't signed in to their Watchmask account. Cards
+  connected earlier learn the id at their next library sync; until then they
+  still match on username.
+- A BingeBandit sign-in never links itself to an admin account; admins link
+  it themselves under Settings > Account.
+- BingeBandit and Cinemask requests, including Sign in with BingeBandit, go
+  through the same address check as other self-hosted servers: link-local and
+  cloud-metadata addresses are refused, and redirects to another host stop.
+  Servers on your LAN or on localhost keep working.
+- A rejected BingeBandit webhook no longer logs the token it was sent with.
+- `filelock` updated to 4.3.3 for a batch of new advisories.
+- The Tailwind build tooling now uses `tar` 8.1.5 (npm override) for a batch of
+  `node-tar` advisories. Only the CSS build uses it; the container doesn't.
+
+### Polish
+
+- The BingeBandit card warns when no webhook secret is set.
+- The About page's Source Code and License links point at the Watchmask
+  repository.
+
+### Upgrade notes
+
+- One database migration (`integrations.0069`) adds an empty BingeBandit user
+  id column.
+
 ## v26.11.30
 
 ### Fixes
