@@ -9,7 +9,7 @@ from unittest.mock import patch
 from urllib.parse import urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 from django.urls import resolve, reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -98,6 +98,12 @@ class ListenBrainzAuthTests(ListenBrainzTestCase):
                 "user_name": self.user.username,
             },
         )
+
+    @override_settings(USER_TOKEN_API_ACCESS=False)
+    def test_webhook_token_works_without_user_token_api_access(self):
+        """Scrobblers set up with the webhook token keep working."""
+        response = self.client.get(VALIDATE_URL, **self.auth)
+        self.assertEqual(response.status_code, HTTP.OK)
 
     def test_validate_token_rejects_bad_token(self):
         """validate-token returns 401 for an unknown token."""

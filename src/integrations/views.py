@@ -6302,7 +6302,7 @@ def emby_webhook(request, token):
 def bingebandit_webhook(request, token):
     """Handle BingeBandit webhook notifications for media playback."""
     try:
-        user = users.models.User.objects.get(token=token)
+        user = users.models.User.objects.get(token=token, is_active=True)
     except ObjectDoesNotExist:
         logger.warning(
             "Could not process BingeBandit webhook: Invalid token: %s",
@@ -6373,7 +6373,7 @@ def bingebandit_webhook(request, token):
 def cinemask_webhook(request, token):
     """Handle Cinemask webhook events for requests."""
     try:
-        user = users.models.User.objects.get(token=token)
+        user = users.models.User.objects.get(token=token, is_active=True)
     except ObjectDoesNotExist:
         logger.warning("Could not process Cinemask webhook: Invalid token")
         return HttpResponse(status=401)
