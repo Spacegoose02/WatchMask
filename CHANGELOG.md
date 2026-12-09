@@ -22,6 +22,7 @@ publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
   cloud-metadata addresses are refused, and redirects to another host stop.
   Servers on your LAN or on localhost keep working.
 - A rejected BingeBandit webhook no longer logs the token it was sent with.
+- `filelock` updated to 4.3.3 for a batch of new advisories.
 
 ### Polish
 
