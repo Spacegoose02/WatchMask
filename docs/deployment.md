@@ -460,6 +460,7 @@ The only universally required variable is `SECRET`. For Docker installs you shou
 - `DEBUG` - leave unset or `False` in production; enabling it slows every request (debug toolbar, no template caching) and is only meant for troubleshooting
 - Anime routing across scrobblers and importers - see the [grouped anime guide](grouped_anime.md)
 - `REGISTRATION` - set to `True` to allow new signups (needed for your first account), then set to `False` afterward
+- `USER_TOKEN_API_ACCESS` - defaults to `False`. Set it to `True` to let the per-user token from webhook URLs (Settings > Integrations > API Token) authenticate REST API calls again. Leave it off and give API clients, including the MCP server, an app token instead: webhook URLs are pasted into other servers' settings, and an app token can be limited and revoked. ListenBrainz-compatible scrobble endpoints accept the webhook token either way
 - `DEMO_ACCOUNT_ENABLED` - defaults to `False`. Set it to `True` to provision the built-in `demo` / `demodemo` account after migrations (shared-demo installs only). The setting gates provisioning; an account that already exists stays until you deactivate or delete it — `python manage.py floppy_preflight` warns when a known-password demo login is active
 - `ALLOWED_HOSTS` / `PUID` / `PGID` - `ALLOWED_HOSTS` is a comma-separated list of hostnames/IPs Django will accept requests for; `PUID` / `PGID` set the file-ownership user/group inside the container (match your host user, e.g. Unraid's `99`/`100`, if you hit permission errors)
 

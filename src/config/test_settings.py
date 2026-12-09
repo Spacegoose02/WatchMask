@@ -106,6 +106,9 @@ CELERY_TASK_STORE_EAGER_RESULT = True
 
 TESTING = True
 
+# Most API tests authenticate with User.token; tests of the default override it.
+USER_TOKEN_API_ACCESS = True
+
 # Keep test output bounded: the console handler writes to the real stderr,
 # bypassing unittest --buffer, so INFO logs flood parallel test runs.
 LOGGING["handlers"]["console"]["level"] = "WARNING"  # noqa: F405

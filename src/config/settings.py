@@ -307,6 +307,12 @@ else:
         "drf_spectacular",
     ]
 
+# The per-user token in webhook URLs also used to work as a full-access REST API
+# key. Webhook URLs end up in other servers' settings, so it no longer does
+# unless this is turned on. App tokens (Settings > Integrations) are the API
+# credential. ListenBrainz-compatible scrobble endpoints still accept it.
+USER_TOKEN_API_ACCESS = config("USER_TOKEN_API_ACCESS", default=False, cast=bool)
+
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",

@@ -37,7 +37,15 @@ class WebhookViewEnqueueTests(TestCase):
     def test_inactive_user_webhooks_are_not_enqueued(self, mock_delay):
         self.user.is_active = False
         self.user.save(update_fields=["is_active"])
-        for provider in ("jellyfin", "plex", "emby", "jellyseerr", "kodi"):
+        for provider in (
+            "jellyfin",
+            "plex",
+            "emby",
+            "jellyseerr",
+            "kodi",
+            "bingebandit",
+            "cinemask",
+        ):
             with self.subTest(provider=provider):
                 response = self.client.post(
                     reverse(f"{provider}_webhook", kwargs={"token": self.user.token}),

@@ -28,11 +28,11 @@ Configure the server with two environment variables:
   `https://floppy.example.com/floppy` for a `/floppy` prefix. Do not include
   `/api/v1`. The URL must use HTTP or HTTPS, include a host, and have no query
   or fragment. A trailing slash is optional.
-- `FLOPPY_TOKEN` — the user's `API Token`, found under
-  Settings → Integrations in the web UI. It grants full authenticated API
-  access and also authenticates webhooks and iCal. Never put it in commits,
-  logs, screenshots, or shared shell history. If it is exposed, regenerate it
-  in Settings → Integrations. Sent as an `X-API-Key` header.
+- `FLOPPY_TOKEN` — an app token created under Settings → Integrations in the
+  web UI. The `API Token` shown there (the one in webhook URLs) no longer works
+  for the API unless the server sets `USER_TOKEN_API_ACCESS=True`. Never put a
+  token in commits, logs, screenshots, or shared shell history. If one is
+  exposed, revoke it in Settings → Integrations. Sent as an `X-API-Key` header.
 
 The Floppy host also publishes these API references:
 

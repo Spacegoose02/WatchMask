@@ -4,6 +4,7 @@ from datetime import timedelta
 from http import HTTPStatus as HTTP  # noqa: N814
 from unittest.mock import Mock
 
+from django.test import override_settings
 from django.utils import timezone
 
 from api.authentication import (
@@ -256,6 +257,42 @@ class IntegrationTokenAuthHeaderTests(FloppyApiTestCase):
             headers={"HTTP_AUTHORIZATION": f"Token {self.user1.token}"},
         )
         self.assertEqual(res3.status_code, HTTP.OK)
+
+    @override_settings(USER_TOKEN_API_ACCESS=False)
+    def test_legacy_user_token_refused_by_default(self):
+        """The webhook token isn't an API key unless USER_TOKEN_API_ACCESS is on."""
+        for header in (
+            {"HTTP_X_API_KEY": self.user1.token},
+            {"HTTP_AUTHORIZATION": f"Bearer {self.user1.token}"},
+            {"HTTP_AUTHORIZATION": f"Token {self.user1.token}"},
+        ):
+            with self.subTest(header=next(iter(header))):
+                response = self.call_api(
+                    "post",
+                    "api_scrobble",
+                    payload={
+                        "action": "start",
+                        "media_type": "movie",
+                        "ids": {"tmdb": "603"},
+                    },
+                    headers=header,
+                )
+                self.assertIn(
+                    response.status_code,
+                    (HTTP.UNAUTHORIZED, HTTP.FORBIDDEN),
+                )
+
+    @override_settings(USER_TOKEN_API_ACCESS=False)
+    def test_integration_token_works_when_legacy_token_refused(self):
+        """App tokens are unaffected by USER_TOKEN_API_ACCESS."""
+        _token, raw = IntegrationToken.generate(user=self.user1, name="app")
+        response = self.call_api(
+            "post",
+            "api_scrobble",
+            payload={"action": "start", "media_type": "movie", "ids": {"tmdb": "603"}},
+            headers={"HTTP_X_API_KEY": raw},
+        )
+        self.assertEqual(response.status_code, HTTP.OK)
 
     def test_user_isolation_with_integration_token(self):
         """Actions performed with user1's integration token are isolated to user1."""

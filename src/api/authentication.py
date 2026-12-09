@@ -3,6 +3,7 @@
 import hashlib
 from datetime import timedelta
 
+from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework.authentication import BaseAuthentication
@@ -39,8 +40,15 @@ def _touch_last_used(token: IntegrationToken) -> None:
         token.last_used_at = now
 
 
-def authenticate_token(raw_token: str):
-    """Authenticate raw token against IntegrationToken or fallback to User.token."""
+def authenticate_token(raw_token: str, *, allow_user_token=None):
+    """Authenticate raw token against IntegrationToken or fallback to User.token.
+
+    ``User.token`` is the token in every webhook URL, which gets pasted into
+    other servers' settings. It only works here when ``allow_user_token`` is
+    true, which defaults to the ``USER_TOKEN_API_ACCESS`` setting.
+    """
+    if allow_user_token is None:
+        allow_user_token = settings.USER_TOKEN_API_ACCESS
     if not raw_token:
         msg = "Invalid token"
         raise AuthenticationFailed(msg)
@@ -59,6 +67,9 @@ def authenticate_token(raw_token: str):
         _touch_last_used(integration_token)
         return (integration_token.user, integration_token)
 
+    if not allow_user_token:
+        msg = "Invalid token"
+        raise AuthenticationFailed(msg)
     try:
         user = User.objects.get(token=raw_token, is_active=True)
     except User.DoesNotExist:
@@ -89,7 +100,9 @@ class ListenBrainzTokenAuthentication(BaseAuthentication):
 
     Exists so ListenBrainz-compatible scrobble clients (Multi-Scrobbler,
     Navidrome, Pano Scrobbler, ...) can authenticate against the ingest
-    endpoints. Supports both IntegrationToken and legacy User.token.
+    endpoints. Supports both IntegrationToken and legacy User.token: like a
+    webhook, these endpoints only record and read plays, so scrobblers set up
+    with the webhook token keep working.
     """
 
     keyword = "Token"
@@ -111,7 +124,7 @@ class ListenBrainzTokenAuthentication(BaseAuthentication):
         if len(parts) != 2 or parts[0].lower() != self.keyword.lower():  # noqa: PLR2004
             return None
         token = parts[1]
-        return authenticate_token(token)
+        return authenticate_token(token, allow_user_token=True)
 
 
 class APIKeyAuthentication(BaseAuthentication):
