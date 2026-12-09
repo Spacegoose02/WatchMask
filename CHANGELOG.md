@@ -15,6 +15,8 @@ publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
   user's old username isn't signed in to their Watchmask account. Cards
   connected earlier learn the id at their next library sync; until then they
   still match on username.
+- A BingeBandit sign-in never links itself to an admin account; admins link
+  it themselves under Settings > Account.
 - BingeBandit and Cinemask requests, including Sign in with BingeBandit, go
   through the same address check as other self-hosted servers: link-local and
   cloud-metadata addresses are refused, and redirects to another host stop.

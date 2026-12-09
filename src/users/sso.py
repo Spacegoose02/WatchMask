@@ -168,7 +168,9 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
             sociallogin.account.uid,
             sociallogin.account.extra_data.get("username", ""),
         )
-        if user and user.is_active:
+        # Never auto-link an admin: a BingeBandit admin could approve a code
+        # as that user. Admins link a sign-in themselves under Settings.
+        if user and user.is_active and not (user.is_staff or user.is_superuser):
             sociallogin.connect(request, user)
 
     def is_open_for_signup(self, request, sociallogin):
