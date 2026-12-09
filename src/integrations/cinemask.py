@@ -5,6 +5,7 @@ the style of Jellyseerr. Yamtrack sends requests for tracked movies and shows,
 and keeps the last-known request status so it can be shown on detail pages.
 """
 
+import functools
 import logging
 
 import requests
@@ -13,6 +14,7 @@ from django.utils import timezone
 from app.models import MediaTypes, Status
 from integrations.imports import helpers
 from integrations.models import CinemaskRequest, CinemaskRequestStatus
+from integrations.safe_fetch import send_to_self_hosted
 from integrations.webhooks.seerr import SeerrWebhookProcessor
 
 logger = logging.getLogger(__name__)
@@ -53,8 +55,8 @@ class CinemaskClient:
 
     def _request(self, method: str, path: str, **kwargs):
         try:
-            response = requests.request(
-                method,
+            response = send_to_self_hosted(
+                functools.partial(requests.request, method),
                 f"{self.base_url}{path}",
                 headers={"X-Api-Key": self.api_key},
                 timeout=20,

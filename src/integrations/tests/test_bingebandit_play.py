@@ -37,6 +37,8 @@ LIBRARY_PAGES = {
 def _library_page(_self, path, params=None, timeout=30):
     class Response:
         def json(self):
+            if path == "/me":
+                return {"id": 7, "username": "alice"}
             if path == "/libraries":
                 return [{"id": 1, "name": "Movies"}, {"id": 2, "name": "Shows"}]
             items = LIBRARY_PAGES[int(path.split("/")[2])]
@@ -72,6 +74,8 @@ class BingeBanditLibraryTests(TestCase):
         )
         self.account.refresh_from_db()
         self.assertIsNotNone(self.account.library_synced_at)
+        # Cards connected before the user id was stored learn it here.
+        self.assertEqual(self.account.remote_user_id, "7")
 
     @patch("integrations.bingebandit.BingeBanditClient._get", _library_page)
     def test_sync_drops_items_no_longer_in_the_library(self):

@@ -1035,6 +1035,36 @@ class MediaDetailsViewTests(TestCase):
         self.assertNotContains(response, "No collection data available")
 
     @patch("app.providers.services.get_media_metadata")
+    def test_comic_issue_details_escapes_synopsis(self, mock_get_metadata):
+        """A provider synopsis is text: markup in it must not render as HTML."""
+        mock_get_metadata.return_value = {
+            "media_id": "114214",
+            "title": "Tracked Issue",
+            "media_type": MediaTypes.COMIC_ISSUE.value,
+            "source": Sources.COMICVINE.value,
+            "image": "http://example.com/issue.jpg",
+            "max_progress": 1,
+            "synopsis": "Plot <img src=x onerror=alert(1)>",
+            "details": {},
+        }
+
+        response = self.client.get(
+            reverse(
+                "media_details",
+                kwargs={
+                    "source": Sources.COMICVINE.value,
+                    "media_type": MediaTypes.COMIC_ISSUE.value,
+                    "media_id": "114214",
+                    "title": "tracked-issue",
+                },
+            ),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "<img src=x onerror=alert(1)>")
+        self.assertContains(response, "Plot &lt;img src=x onerror=alert(1)&gt;")
+
+    @patch("app.providers.services.get_media_metadata")
     def test_comic_issue_details_renders_collection_empty_state(
         self, mock_get_metadata
     ):

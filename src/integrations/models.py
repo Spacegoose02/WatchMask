@@ -2823,7 +2823,7 @@ class CinemaskAccount(models.Model):
     api_key = models.TextField(help_text="Encrypted Cinemask API key")
     add_to_tracking = models.BooleanField(
         default=True,
-        help_text="Add requested movies and shows to Yamtrack as Planning",
+        help_text="Add requested movies and shows to Watchmask as Planning",
     )
     allowed_usernames = models.TextField(
         blank=True,
@@ -2911,6 +2911,12 @@ class BingeBanditAccount(models.Model):
         blank=True,
         default="",
         help_text="BingeBandit username the API key belongs to",
+    )
+    remote_user_id = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+        help_text="BingeBandit user id the API key belongs to",
     )
     webhook_usernames = models.TextField(
         blank=True,

@@ -818,6 +818,7 @@ def bingebandit_connect(request):
             "base_url": base_url.rstrip("/"),
             "api_key": helpers.encrypt(api_key),
             "username": username,
+            "remote_user_id": str(me.get("id") or ""),
         },
     )
     # Start the webhook filter on the connected user so other members'
@@ -6304,10 +6305,7 @@ def bingebandit_webhook(request, token):
     try:
         user = users.models.User.objects.get(token=token)
     except ObjectDoesNotExist:
-        logger.warning(
-            "Could not process BingeBandit webhook: Invalid token: %s",
-            token,
-        )
+        logger.warning("Could not process BingeBandit webhook: Invalid token")
         return HttpResponse(status=401)
 
     # BingeBandit's "Plex-style" format posts a multipart form, which this

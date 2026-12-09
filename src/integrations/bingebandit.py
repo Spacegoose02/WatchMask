@@ -4,6 +4,7 @@ https://github.com/Spacegoose02/BingeBandit/blob/main/docs/API.md
 """
 
 import csv
+import functools
 import hashlib
 import hmac
 import io
@@ -22,6 +23,7 @@ from integrations.models import (
     BingeBanditResumePoint,
     CollectionSourceState,
 )
+from integrations.safe_fetch import send_to_self_hosted
 
 logger = logging.getLogger(__name__)
 
@@ -78,8 +80,8 @@ class BingeBanditClient:
 
     def _send(self, method, path, params=None, json=None, timeout=30):
         try:
-            response = requests.request(
-                method,
+            response = send_to_self_hosted(
+                functools.partial(requests.request, method),
                 f"{self.base_url}/api{path}",
                 headers={"Authorization": f"Bearer {self.api_key}"},
                 params=params,
@@ -192,6 +194,10 @@ def client_for(account):
 def sync_library(account):
     """Refresh which movies and shows the user can play. Returns the count."""
     client = client_for(account)
+    if not account.remote_user_id:
+        # Cards connected before the id was stored; sign-in links on it.
+        account.remote_user_id = str(client.get_me().get("id") or "")
+        account.save(update_fields=["remote_user_id"])
     item_ids = {}
     library_rows = {}
     for library in client.get_libraries():
