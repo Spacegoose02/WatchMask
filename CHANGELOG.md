@@ -4,7 +4,16 @@ Releases are tagged with date-based versions (`vYY.M.D`). Each tag builds and
 publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
 `:release`.
 
-## Unreleased
+## v26.12.9
+
+### Breaking change: API token
+
+- The **API Token** under Settings > Integrations (the token in every webhook
+  URL) no longer authenticates REST API calls. API and MCP clients that use it,
+  including the Watchmask MCP server, will get 401s after upgrading. Switch them
+  to an app token, which can be limited and revoked. To keep the old behaviour,
+  set `USER_TOKEN_API_ACCESS=True`. Webhooks and the ListenBrainz-compatible
+  scrobble endpoints keep accepting the token either way.
 
 ### Security
 
@@ -22,6 +31,8 @@ publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
   cloud-metadata addresses are refused, and redirects to another host stop.
   Servers on your LAN or on localhost keep working.
 - A rejected BingeBandit webhook no longer logs the token it was sent with.
+- BingeBandit and Cinemask webhooks are refused for deactivated users, like
+  the other webhooks.
 - `filelock` updated to 4.3.3 for a batch of new advisories.
 - The Tailwind build tooling now uses `tar` 8.1.5 (npm override) for a batch of
   `node-tar` advisories. Only the CSS build uses it; the container doesn't.
