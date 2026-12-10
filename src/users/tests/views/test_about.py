@@ -82,11 +82,11 @@ class AboutViewTests(TestCase):
         wiki_link = section.find(
             "a",
             href=(
-                "https://github.com/dannyvfilms/Floppy/wiki/"
-                "2.-User-Guide#installing-floppy-on-your-phone"
+                "https://github.com/Spacegoose02/WatchMask/blob/latest/docs/"
+                "features.md#install-on-your-phone"
             ),
         )
-        self.assertIsNotNone(wiki_link, "Install section must link the wiki guide")
+        self.assertIsNotNone(wiki_link, "Install section must link the install guide")
         self.assertEqual(wiki_link.get("rel"), ["noopener", "noreferrer"])
 
     def test_install_button_is_hidden_until_an_install_event_arrives(self):

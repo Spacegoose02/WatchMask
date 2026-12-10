@@ -477,8 +477,8 @@ class RecoveryPageTests(SimpleTestCase):
             report = self.block_startup(db_path)
             for candidate in (report, None):
                 page = recovery.render_page(candidate, interactive=True)
-                self.assertIn("github.com/dannyvfilms/Floppy/issues", page)
-                self.assertIn("github.com/dannyvfilms/Floppy/wiki", page)
+                self.assertIn("github.com/Spacegoose02/WatchMask/issues", page)
+                self.assertIn("WatchMask/blob/latest/docs/deployment.md", page)
                 self.assertIn("discord.gg/uFgha7Kb6n", page)
 
     def test_a_cross_site_form_cannot_make_the_choice(self):

@@ -70,8 +70,8 @@ _CONTAINER_LOG_HINT = (
 )
 
 _HELP_LINKS = (
-    ("Report a problem", "https://github.com/dannyvfilms/Floppy/issues"),
-    ("Read the wiki", "https://github.com/dannyvfilms/Floppy/wiki"),
+    ("Report a problem", "https://github.com/Spacegoose02/WatchMask/issues"),
+    ("Read the docs", "https://github.com/Spacegoose02/WatchMask/blob/latest/docs/deployment.md#sqlite-startup-recovery"),
     ("Ask on Discord", "https://discord.gg/uFgha7Kb6n"),
 )
 
