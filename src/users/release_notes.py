@@ -1,7 +1,7 @@
 """Release notes shown on the About page and the "updated" banner.
 
 The notes are the highlights written on each GitHub Release. They are written
-after the image is built, so Floppy reads them from GitHub rather than
+after the image is built, so Watchmask reads them from GitHub rather than
 shipping them in the image. A server that cannot reach GitHub gets ``None``
 and the page links to the releases instead.
 """
@@ -14,8 +14,8 @@ from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
 
-RELEASES_URL = "https://api.github.com/repos/dannyvfilms/Floppy/releases"
-RELEASES_PAGE_URL = "https://github.com/dannyvfilms/Floppy/releases"
+RELEASES_URL = "https://api.github.com/repos/Spacegoose02/WatchMask/releases"
+RELEASES_PAGE_URL = "https://github.com/Spacegoose02/WatchMask/releases"
 CACHE_KEY = "release_notes_v1"
 CACHE_TTL = 6 * 60 * 60
 FAILURE_TTL = 10 * 60
@@ -24,7 +24,9 @@ REQUEST_TIMEOUT = 5
 
 _TAG_RE = re.compile(r"^v?(\d+(?:\.\d+)*)")
 _BULLET_RE = re.compile(r"^\s*[*-]\s+(.*\S)\s*$")
-_BOLD_LEAD_RE = re.compile(r"^\*\*(.+?)\*\*\s*[\u2014\u2013-]*\s*(.*)$")
+_BOLD_LEAD_RE = re.compile(r"^\*\*(.+?)\*\*\s*[\u2014\u2013:-]*\s*(.*)$")
+# Sections that are not highlights when a release has no "Changes" section.
+_SKIPPED_SECTIONS = ("upgrade notes", "what's changed", "full changelog")
 _LINK_RE = re.compile(r"\[([^\]]+)\]\([^)]+\)")
 
 
@@ -55,30 +57,61 @@ def _plain(text):
     return text.replace("**", "").replace("`", "").strip()
 
 
+def _bullets(lines):
+    """Yield each bullet's text, joining its indented continuation lines."""
+    current = None
+    for line in lines:
+        bullet = _BULLET_RE.match(line)
+        if bullet:
+            if current is not None:
+                yield current
+            current = bullet.group(1)
+        elif current is not None and line[:1].isspace() and line.strip():
+            current = f"{current} {line.strip()}"
+        else:
+            if current is not None:
+                yield current
+            current = None
+    if current is not None:
+        yield current
+
+
+def _highlight(text):
+    lead = _BOLD_LEAD_RE.match(text)
+    if lead:
+        return {"title": _plain(lead.group(1)), "text": _plain(lead.group(2))}
+    return {"title": "", "text": _plain(text)}
+
+
 def parse_highlights(body):
-    """Return [{"title", "text"}] from a release's "Changes since" section."""
-    highlights = []
-    in_section = False
+    """Return [{"title", "text"}] for a release's notes.
+
+    Floppy-style releases carry a "Changes since" section and only that is
+    read. Watchmask releases group their bullets under headings such as New,
+    Fixes or Security; without a "Changes" section every bullet counts except
+    the upgrade notes and generated changelog.
+    """
+    sections = []
+    title, lines = "", []
     for line in (body or "").splitlines():
         stripped = line.strip()
         if stripped.startswith("#"):
-            if in_section:
-                break
-            in_section = stripped.lstrip("#").strip().lower().startswith("changes")
-            continue
-        if not in_section:
-            continue
-        bullet = _BULLET_RE.match(line)
-        if not bullet:
-            continue
-        lead = _BOLD_LEAD_RE.match(bullet.group(1))
-        if lead:
-            highlights.append(
-                {"title": _plain(lead.group(1)), "text": _plain(lead.group(2))},
-            )
+            sections.append((title, lines))
+            title, lines = stripped.lstrip("#").strip().lower(), []
         else:
-            highlights.append({"title": "", "text": _plain(bullet.group(1))})
-    return highlights
+            lines.append(line)
+    sections.append((title, lines))
+
+    changes = [lines for title, lines in sections if title.startswith("changes")]
+    if changes:
+        chosen = changes[:1]
+    else:
+        chosen = [
+            lines
+            for title, lines in sections
+            if title and not title.startswith(_SKIPPED_SECTIONS)
+        ]
+    return [_highlight(text) for lines in chosen for text in _bullets(lines)]
 
 
 def _fetch():
