@@ -1,6 +1,6 @@
 # Webhook delivery and queue latency
 
-What happens between a media server sending a webhook and Floppy saving the
+What happens between a media server sending a webhook and Watchmask saving the
 result, what delay is normal, and how to tell queue wait from processing time.
 The acceptance criteria for this contract come from issue #1708.
 

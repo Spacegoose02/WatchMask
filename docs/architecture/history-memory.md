@@ -1,6 +1,6 @@
 # History request memory
 
-The history routes are the largest request-level memory consumers Floppy has
+The history routes are the largest request-level memory consumers Watchmask has
 had in production. This records what the cost actually was, what removed it,
 which history paths are still proportional to the history rather than to the
 response, and how index invalidation stays correct under concurrency.

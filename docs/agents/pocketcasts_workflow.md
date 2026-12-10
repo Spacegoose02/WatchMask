@@ -1,6 +1,6 @@
 # Pocket Casts Workflow
 
-This document captures the end-to-end Pocket Casts workflow in Yamtrack: connection, import, recurring sync, data modeling, UI surfaces, and the duplicate-handling logic. It is intentionally detailed around recurring sync and duplicate creation.
+This document captures the end-to-end Pocket Casts workflow in Watchmask: connection, import, recurring sync, data modeling, UI surfaces, and the duplicate-handling logic. It is intentionally detailed around recurring sync and duplicate creation.
 
 ## Scope and entry points
 - **Connection + scheduling UI**: `src/integrations/views.py` (`pocketcasts_connect`, `import_pocketcasts`, `pocketcasts_disconnect`) and `src/templates/users/import_data.html`.
@@ -208,7 +208,7 @@ This is the critical area for recurring sync issues.
 - **Concurrent imports are not serialized**: recurring + manual imports can overlap.
 
 ## Unfollowed-show history (issue #609)
-Discovery for [#609](https://github.com/dannyvfilms/Floppy/issues/609): can Floppy import listening
+Discovery for [#609](https://github.com/dannyvfilms/Floppy/issues/609): can Watchmask import listening
 history for Pocket Casts shows the user has since unfollowed?
 
 - **The current importer cannot see this history at all.** `import_data()` discovers episodes by
@@ -236,7 +236,7 @@ history for Pocket Casts shows the user has since unfollowed?
 (subscription-independent, confirmed by Pocket Casts' own docs), but *hard-capped at 100 entries
 account-wide* with no way to page past it — so it can only catch unfollowed-show plays going
 forward from whenever `/user/history` polling is added, not backfill history older than the last
-100 plays. That gap is a Pocket Casts platform limitation, not something Floppy can work around.
+100 plays. That gap is a Pocket Casts platform limitation, not something Watchmask can work around.
 Per this issue's scope rule, no importer/endpoint changes were made here — a follow-up
 implementation (poll `/user/history` in addition to the existing per-show walk, using new episode
 UUIDs not present in `podcast_metadata` to trigger `_fetch_show_full_metadata` lookups) should be

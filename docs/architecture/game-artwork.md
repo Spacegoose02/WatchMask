@@ -1,6 +1,6 @@
 # Game artwork
 
-IGDB stays Floppy's game metadata source. Its screenshots and trailer are joined
+IGDB stays Watchmask's game metadata source. Its screenshots and trailer are joined
 by SteamGridDB heroes, TheGamesDB fanart and ScreenScraper fanart/screenshots in the
 details-page gallery. Other artwork sources contribute their backdrop when available. The **logo** and the **backdrop** shown over the gallery
 are resolved separately, by `app.game_artwork`, so each can come from the
@@ -14,7 +14,7 @@ provider that does it best.
 | Libretro (`libretro.py`) | nothing | Title screen or screenshot as backdrop, a logo only if `Named_Logos` has one | retro games |
 | SteamGridDB (`steamgriddb.py`) | member or instance API key | logos, heroes | every game |
 | TheGamesDB (`thegamesdb.py`) | member or instance API key | `clearlogo`, `fanart` | every game |
-| ScreenScraper (`screenscraper.py`) | Floppy developer credentials in the environment | `wheel` (logo), `fanart` | retro games |
+| ScreenScraper (`screenscraper.py`) | Watchmask developer credentials in the environment | `wheel` (logo), `fanart` | retro games |
 
 Libretro is a safety net, not a logo collection: its own documentation says the
 online collections are not dependable for logos.

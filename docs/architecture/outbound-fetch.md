@@ -1,6 +1,6 @@
 # The outbound fetch boundary
 
-Where Floppy fetches a URL a **user** supplied — an add-on manifest, a remote
+Where Watchmask fetches a URL a **user** supplied — an add-on manifest, a remote
 capability descriptor — it goes through `src/integrations/safe_fetch.py`.
 
 This is a different problem from fetching provider artwork. Artwork hosts are
@@ -70,7 +70,7 @@ never the raw URL: a configured URL can itself carry a secret.
 The DNS-rebinding window between validation and connect is closed by
 pinning. What remains: `getaddrinfo`, OS cancellation scheduling (above), and a
 compromised OS resolver is outside any application boundary. Do not describe
-Floppy as SSRF-proof. Describe these controls, these gaps, and the tests in
+Watchmask as SSRF-proof. Describe these controls, these gaps, and the tests in
 `integrations.tests.test_safe_fetch` (`PinnedTransportTests` proves which
 tuple the socket dials and what the Host header says, on the real transport
 stack over a socketpair).
@@ -115,7 +115,7 @@ Refusals raise `SelfHostedUrlError`, which is also a `requests` error, so each
 client's existing error handling reports it; its message never contains the
 URL. Ports are not restricted, because these servers run on their own ports.
 
-This does not stop a user from pointing Floppy at another service on their own
+This does not stop a user from pointing Watchmask at another service on their own
 network. It stops the address from reaching cloud metadata and stops a server
 from redirecting a key elsewhere. This path is **not pinned**: the request
 re-resolves the hostname, so the DNS-rebinding window the public path closed

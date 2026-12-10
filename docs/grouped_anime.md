@@ -1,8 +1,8 @@
 # Grouped anime
 
-Floppy stores TV-shaped anime as grouped anime: the parent remains an `Item`
+Watchmask stores TV-shaped anime as grouped anime: the parent remains an `Item`
 with `media_type="tv"`, while the parent, seasons, and episodes use
-`library_media_type="anime"`. This preserves Floppy's TV season/episode
+`library_media_type="anime"`. This preserves Watchmask's TV season/episode
 history model and keeps the title in the Anime library.
 
 ## Which shape the Anime library uses
@@ -106,25 +106,25 @@ an "Anime with mapping issues" list naming unresolved episode coordinates.
 Preview also shows these issues before confirmation. A new full sync replaces
 the previous report; per-item sync does not erase it.
 
-Each preview title links to its Floppy detail page and has a checkbox; only
+Each preview title links to its Watchmask detail page and has a checkbox; only
 checked titles are synced. A checked title can instead be set to pull from
-MyAnimeList, which overwrites Floppy's status, progress and score with the MAL
+MyAnimeList, which overwrites Watchmask's status, progress and score with the MAL
 list values. For grouped anime, only the score is pulled, onto that cour's own
 seasons: its progress comes from episode history, and one MAL cour's status is
 not the whole show's.
 Scheduled and scripted full syncs, which
 post no selection, still sync every entry.
 
-The "Pull into Floppy" list only offers what a sync applies. Pulling progress
+The "Pull into Watchmask" list only offers what a sync applies. Pulling progress
 needs "pull higher progress" and never applies to grouped anime; pulling a
 missing rating needs "pull ratings" and does apply to grouped anime. The rating
 lands on the seasons that feed only that MAL entry, never on the show, whose
 rating other cours would inherit; a season split across cours is not rated.
 With "pull higher progress" on, a full sync that cannot load the MyAnimeList
 lists fails without pushing, so a higher count on MAL is never lowered.
-Removing a rating in Floppy, on an entry, show or season, clears it on MAL on
+Removing a rating in Watchmask, on an entry, show or season, clears it on MAL on
 the next per-item push, so a later pull cannot bring it back. An entry that
-was never rated in Floppy leaves MAL's rating alone.
+was never rated in Watchmask leaves MAL's rating alone.
 
 Preview runs as a read-only Celery task on the background queue. The page starts
 it with a CSRF-protected POST and polls with an expiring, user-bound token, so
@@ -137,7 +137,7 @@ When AniBridge cannot uniquely map an episode, the Mapping Issues tab accepts
 a MAL title ID and MAL episode number for that grouped episode. These overrides
 are stored as user-scoped `ExternalReference` decisions and take precedence
 over automatic mappings on later previews, full syncs, and per-item syncs.
-Saving the same grouped episode again updates its override. Floppy does not
+Saving the same grouped episode again updates its override. Watchmask does not
 guess through ambiguous, split, or ratio mappings because MAL only accepts a
 single watched-episode count.
 

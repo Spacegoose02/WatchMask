@@ -1,17 +1,17 @@
 # Configuration and deployment
 
-The operator reference for running Floppy: Compose by hand, PostgreSQL, Docker Run,
+The operator reference for running Watchmask: Compose by hand, PostgreSQL, Docker Run,
 Portainer and Unraid, environment variables, small hosts, upgrades, persistence,
 startup recovery and diagnostics, reverse proxies, and image tags.
 
-New to Floppy? The [guided installer](install.md) is the shorter path on Linux,
+New to Watchmask? The [guided installer](install.md) is the shorter path on Linux,
 macOS and Windows. This page is for configuring an installation by hand or
 looking something up.
 
 ## Synchronization after database restore
 
 Before reopening a restored instance to applications, invalidate previously
-issued reliable-sync contexts. If the backup is from an older Floppy version,
+issued reliable-sync contexts. If the backup is from an older Watchmask version,
 apply migrations first with the restored database configuration:
 
 ```bash
@@ -31,7 +31,7 @@ using `contract=2` receive `409 sync_reset_required` and must bootstrap again.
 It is also safe to use for an intentional protocol reset.
 
 Generations are persisted in the database: restoring an older backup restores
-its old generations too. Floppy does **not** automatically detect database
+its old generations too. Watchmask does **not** automatically detect database
 rollback. Running invalidation before allowing client access is therefore a
 required restore step. Ordinary application restarts need no invalidation.
 
@@ -104,12 +104,12 @@ That's the whole install. `SECRET` is the only variable you truly must set; `TMD
 
 ## SQLite data paths
 
-Floppy uses these rules when `DB_HOST` is not set:
+Watchmask uses these rules when `DB_HOST` is not set:
 
 1. `FLOPPY_DB_PATH` selects the SQLite file.
-2. If `FLOPPY_DB_PATH` is not set, Floppy uses
+2. If `FLOPPY_DB_PATH` is not set, Watchmask uses
    `FLOPPY_DATA_DIR/db.sqlite3`.
-3. If neither variable is set, Floppy uses
+3. If neither variable is set, Watchmask uses
    `/floppy/db/db.sqlite3` in the container.
 
 An empty value does not override a path. A relative path starts from the
@@ -117,7 +117,7 @@ process working directory. Use absolute paths so that each process uses the
 same location.
 
 If `SECRET` and `SECRET_FILE` are not set, the container stores its generated
-`secret_key` in `FLOPPY_DATA_DIR`. Floppy stores backups in `BACKUP_DIR`;
+`secret_key` in `FLOPPY_DATA_DIR`. Watchmask stores backups in `BACKUP_DIR`;
 `FLOPPY_DATA_DIR` does not change that setting. Logs go to `LOG_DIR`, which
 defaults to a `logs` folder inside `FLOPPY_DATA_DIR`, so they sit on the same
 volume as the database and survive the container being recreated.
@@ -129,7 +129,7 @@ start: whether the last run stopped cleanly, how long it was up and down,
 whether the container or version changed, and how long startup took),
 `supervisord.log` (which process exited and how) and `faulthandler.log`
 (Python traceback after a segfault). A run that "restarts daily" but always
-reads "stopped cleanly" was stopped from outside Floppy (a scheduler, backup
+reads "stopped cleanly" was stopped from outside Watchmask (a scheduler, backup
 job or updater), not crashed. It can be read from the host even while the
 container is down. Settings → Advanced → Download Sanitized Logs bundles all
 four and redacts known credential
@@ -173,11 +173,11 @@ damaged `db.sqlite3`:
   cannot replace the database file itself.
 - `BACKUP_DIR/database/` &mdash; a verified raw snapshot of `db.sqlite3`,
   written on a schedule (`DB_SNAPSHOT_ENABLED`, default on). This is what to
-  restore from after physical corruption. When Floppy stops at the
+  restore from after physical corruption. When Watchmask stops at the
   "cannot read the database file" page, the page lists these snapshots and
   can restore one for you: it checks the snapshot, moves the damaged
   database and its `-wal`/`-shm` files to `sqlite-recovery/` beside
-  `db.sqlite3`, and starts Floppy. To do it by hand, stop Floppy, preserve the
+  `db.sqlite3`, and starts Watchmask. To do it by hand, stop Watchmask, preserve the
   damaged database and any `-wal`/`-shm` files elsewhere, then restore a
   verified snapshot without stale companion files. Keep the original signing key and
   configuration. Restore the matching application version first, verify the
@@ -228,27 +228,27 @@ services:
 ```
 
 Use a dedicated parent directory when `FLOPPY_DB_PATH` is outside
-`FLOPPY_DATA_DIR`. At startup, Floppy changes ownership only on the selected
-data, database, and log directory entries and on Floppy's generated key,
+`FLOPPY_DATA_DIR`. At startup, Watchmask changes ownership only on the selected
+data, database, and log directory entries and on Watchmask's generated key,
 SQLite files, and current log file. It does not change unrelated files inside
 those directories.
 
 Use local storage or block storage for SQLite. Do not use NFS, SMB/CIFS, or
 another network filesystem.
 
-Floppy does not move existing data when you set these variables. Use this
+Watchmask does not move existing data when you set these variables. Use this
 procedure to change a path:
 
-1. Stop the Floppy container.
+1. Stop the Watchmask container.
 2. Back up the current SQLite file.
 3. Copy the SQLite file to the new path. Copy its `-wal` and `-shm` companion
    files if they are present.
 4. Copy the generated `secret_key` to the new data directory. You can set
    `SECRET` instead if you already manage the key outside the data directory.
 5. Set the new path variables and mount each selected directory.
-6. Start Floppy and confirm that the existing library is present.
+6. Start Watchmask and confirm that the existing library is present.
 
-If the database file is missing, Floppy creates an empty database. The
+If the database file is missing, Watchmask creates an empty database. The
 deployment can then appear to have lost its library. If the old generated key
 is missing, existing sessions and signed data can become invalid, and saved
 integration credentials encrypted with that key cannot be decrypted. Preserve
@@ -257,7 +257,7 @@ recovery procedure.
 
 ## PostgreSQL
 
-Floppy uses PostgreSQL only when `DB_HOST` is set. Without it, it uses
+Watchmask uses PostgreSQL only when `DB_HOST` is set. Without it, it uses
 `FLOPPY_DB_PATH`; the container default is `/floppy/db/db.sqlite3`.
 `DATABASE_URL` is not supported — set the individual `DB_*` variables.
 
@@ -323,7 +323,7 @@ networks:
 
 > Already running Postgres with `DB_NAME=yamtrack`? Leave those values alone. Renaming the database, role, or password against an existing volume breaks the deployment.
 
-PostgreSQL backups are operator-managed; Floppy's raw SQLite snapshot task does
+PostgreSQL backups are operator-managed; Watchmask's raw SQLite snapshot task does
 not back up PostgreSQL. Use a consistent `pg_dump`, check its exit status before
 retaining the archive, and test restoration into a separate empty database with
 `pg_restore --exit-on-error --no-owner` for custom-format dumps. A failed restore
@@ -386,22 +386,24 @@ Prefer **Stacks** over **Containers → Add container**. Stacks let you paste a 
 5. Deploy the stack
 6. Create your account while `REGISTRATION=True`, then set it to `False` and redeploy
 
-If you use **Containers → Add container** anyway: always set `SECRET` and `REDIS_URL`; for SQLite mount persistent storage to `/floppy/db`; for PostgreSQL set the `DB_*` variables on the Floppy container and persist `/var/lib/postgresql/data` on the Postgres container; publish port `8000`; and leave `Command` and `Entrypoint` empty.
+If you use **Containers → Add container** anyway: always set `SECRET` and `REDIS_URL`; for SQLite mount persistent storage to `/floppy/db`; for PostgreSQL set the `DB_*` variables on the Watchmask container and persist `/var/lib/postgresql/data` on the Postgres container; publish port `8000`; and leave `Command` and `Entrypoint` empty.
 
-## Floppy can't reach Redis
+<a name="floppy-cant-reach-redis"></a>
+
+## Watchmask can't reach Redis
 
 **Symptoms:** imports say they could not be queued, or the logs show
 `Name does not resolve`, `Name or service not known`, or
 `Error -2 connecting to redis:6379`.
 
-**Cause:** Floppy finds Redis by its service name, `redis` in
+**Cause:** Watchmask finds Redis by its service name, `redis` in
 `REDIS_URL=redis://redis:6379`. Docker resolves service names only on a
 user-defined network. Some tools (ZimaOS, CasaOS, and some Portainer setups)
 place the containers on Docker's default `bridge` network instead, or add
 `network_mode: bridge`. On that network the name `redis` does not resolve.
 
 **Fix:** declare a shared network, as the compose files above do. Add this to
-every service in the stack (Floppy, Redis, and Postgres if you use it):
+every service in the stack (Watchmask, Redis, and Postgres if you use it):
 
 ```yaml
     networks:
@@ -417,11 +419,11 @@ networks:
 ```
 
 Remove any `network_mode:` line, then redeploy the stack. Alternatively, set
-`REDIS_URL` to an address the Floppy container can reach, such as the host's
+`REDIS_URL` to an address the Watchmask container can reach, such as the host's
 IP and Redis's published port.
 
 **Check:** `docker exec floppy python manage.py floppy_preflight` names the
-problem and reports `redis: ok` once Floppy can reach Redis.
+problem and reports `redis: ok` once Watchmask can reach Redis.
 
 ## Environment variables
 
@@ -435,28 +437,28 @@ The only universally required variable is `SECRET`. For Docker installs you shou
 - `IGDB_ID` / `IGDB_SECRET` - game metadata from [IGDB](https://www.igdb.com/api)
 - `STEAM_API_KEY` - Steam game imports
 - `BGG_API_TOKEN` - board game metadata from [BoardGameGeek](https://boardgamegeek.com/using_the_xml_api)
-- `HARDCOVER_API` - Hardcover book metadata/imports. **Required to use Hardcover** ([generate a token](https://hardcover.app/account/api)); Hardcover meters its free tier per account (5000 requests/day), so Floppy ships no shared default and book search falls back to Open Library without one. Individual users can also set a personal token in their own settings.
+- `HARDCOVER_API` - Hardcover book metadata/imports. **Required to use Hardcover** ([generate a token](https://hardcover.app/account/api)); Hardcover meters its free tier per account (5000 requests/day), so Watchmask ships no shared default and book search falls back to Open Library without one. Individual users can also set a personal token in their own settings.
 - `GOOGLE_BOOKS_API_KEY` - optional Google Books book metadata ([Google Books API](https://developers.google.com/books/docs/v1/using)); supports `GOOGLE_BOOKS_API_KEY_FILE` for Docker secrets
 - `OPENCRITIC_API_KEY` - optional OpenCritic critic scores for games, from a [RapidAPI key](https://rapidapi.com/opencritic-opencritic-default/api/opencritic-api). The free plan (25 searches and 200 requests a day) is enough: a score is fetched when a game page is opened, and quota left over in the hour before the daily reset fills in tracked games. Supports `OPENCRITIC_API_KEY_FILE`; can also be set in Settings > Metadata
 - `COMICVINE_API` - comic metadata
 - `MANGABAKA_NSFW` - optional, set to `true` to include erotica and pornographic series in [MangaBaka](https://mangabaka.org/) manga search results. MangaBaka needs no API key and is available as a manga source next to MyAnimeList and MangaUpdates; light novels are left out
-- `GCD_USERNAME` / `GCD_PASSWORD` - optional [Grand Comics Database](https://www.comics.org/) comic metadata, as a second comic source next to Comic Vine. Use a free GCD account: GCD limits anonymous API access to 30 requests an hour, so Floppy ships no shared default and the source stays hidden until a login is set. Support `GCD_USERNAME_FILE` / `GCD_PASSWORD_FILE` for Docker secrets; can also be set in Settings > Metadata, then chosen as the default comic source there
+- `GCD_USERNAME` / `GCD_PASSWORD` - optional [Grand Comics Database](https://www.comics.org/) comic metadata, as a second comic source next to Comic Vine. Use a free GCD account: GCD limits anonymous API access to 30 requests an hour, so Watchmask ships no shared default and the source stays hidden until a login is set. Support `GCD_USERNAME_FILE` / `GCD_PASSWORD_FILE` for Docker secrets; can also be set in Settings > Metadata, then chosen as the default comic source there
 - `STEAMGRIDDB_API_KEY` - optional [SteamGridDB](https://www.steamgriddb.com/profile/preferences/api) key. Adds logos and background art for PC, console, retro and non-Steam games on game pages. Supports `STEAMGRIDDB_API_KEY_FILE`; can also be set in Settings > Metadata
 - `THEGAMESDB_API_KEY` - optional [TheGamesDB](https://forums.thegamesdb.net/viewforum.php?f=10) key for clear logos and fanart. Supports `THEGAMESDB_API_KEY_FILE`; can also be set in Settings > Metadata
-- `SCREENSCRAPER_DEV_ID` / `SCREENSCRAPER_DEV_PASSWORD` / `SCREENSCRAPER_SOFTNAME` - [ScreenScraper](https://www.screenscraper.fr/) developer credentials, which ScreenScraper issues to an application rather than a person. With them set, retro games get ScreenScraper logos and fanart without any member account; without them ScreenScraper stays off. Read only from the environment or `_FILE` secrets (`SCREENSCRAPER_DEV_ID_FILE`, `SCREENSCRAPER_DEV_PASSWORD_FILE`), never shipped with Floppy. `SCREENSCRAPER_SSID` / `SCREENSCRAPER_SSPASSWORD` are an optional ScreenScraper login that raises personal limits; they can also be set in Settings > Metadata
-- `WETRAKR_CLIENT_ID` - optional [WeTrakr](https://api.wetrakr.com/) application key, for sending plays, statuses and ratings out to WeTrakr. Floppy ships no shared key: bring your own here, or each member can paste theirs in Settings > Metadata. Supports `WETRAKR_CLIENT_ID_FILE`; see [WeTrakr](integrations/wetrakr.md)
+- `SCREENSCRAPER_DEV_ID` / `SCREENSCRAPER_DEV_PASSWORD` / `SCREENSCRAPER_SOFTNAME` - [ScreenScraper](https://www.screenscraper.fr/) developer credentials, which ScreenScraper issues to an application rather than a person. With them set, retro games get ScreenScraper logos and fanart without any member account; without them ScreenScraper stays off. Read only from the environment or `_FILE` secrets (`SCREENSCRAPER_DEV_ID_FILE`, `SCREENSCRAPER_DEV_PASSWORD_FILE`), never shipped with Watchmask. `SCREENSCRAPER_SSID` / `SCREENSCRAPER_SSPASSWORD` are an optional ScreenScraper login that raises personal limits; they can also be set in Settings > Metadata
+- `WETRAKR_CLIENT_ID` - optional [WeTrakr](https://api.wetrakr.com/) application key, for sending plays, statuses and ratings out to WeTrakr. Watchmask ships no shared key: bring your own here, or each member can paste theirs in Settings > Metadata. Supports `WETRAKR_CLIENT_ID_FILE`; see [WeTrakr](integrations/wetrakr.md)
 - `LASTFM_API_KEY` - Last.fm integration and scrobble polling
 - `MUSICBRAINZ_URL` - custom MusicBrainz-compatible API root, including `/ws/2` (defaults to `https://musicbrainz.org/ws/2`)
 - `TRAKT_API` / `TRAKT_API_SECRET` - Trakt private-profile OAuth imports
 - `URLS` - your public URL if using a reverse proxy, for example `https://floppy.mydomain.com`
-- `ADMIN_ENABLED` - set to `True` to enable the Django admin interface at `/admin/` (see the [Admin Guide](https://github.com/dannyvfilms/Floppy/wiki/6.-Admin-and-Operations#admin-guide))
+- `ADMIN_ENABLED` - set to `True` to enable the Django admin interface at `/admin/`
 - `WEB_CONCURRENCY` / `GUNICORN_THREADS` - optional web server concurrency overrides. Leave both unset to use the detected host profile, especially on small or swapless hosts. Total concurrent requests = workers x threads
-- `FLOPPY_RESOURCE_TIER` - `standard`, `constrained`, or `minimal`. Floppy normally detects this from the host's memory, swap and CPU and scales its process count, batch sizes and background task cadence to match, so you should not need to set it. Use it to force a tier if detection guesses wrong - for example `standard` on a host whose cgroup understates the memory actually available
-- `FLOPPY_REDIS_MAXMEMORY` - Redis memory ceiling Floppy applies at startup when Redis has none of its own, as bytes or a size like `256mb`. Set it to `0` to leave your Redis configuration completely untouched. Floppy never overrides a `maxmemory` you set yourself
+- `FLOPPY_RESOURCE_TIER` - `standard`, `constrained`, or `minimal`. Watchmask normally detects this from the host's memory, swap and CPU and scales its process count, batch sizes and background task cadence to match, so you should not need to set it. Use it to force a tier if detection guesses wrong - for example `standard` on a host whose cgroup understates the memory actually available
+- `FLOPPY_REDIS_MAXMEMORY` - Redis memory ceiling Watchmask applies at startup when Redis has none of its own, as bytes or a size like `256mb`. Set it to `0` to leave your Redis configuration completely untouched. Watchmask never overrides a `maxmemory` you set yourself
 - `REDIS_CACHE_URL` - Redis service for the Django cache and cached sessions. The default is `REDIS_URL`
 - `CELERY_BROKER_URL` - Redis service for queued Celery work. The default is `REDIS_URL`
 - `CELERY_RESULT_BACKEND` - Redis service for Celery results. The default is `REDIS_URL`
-- `REDIS_ADMIN_URL` - Redis service that Floppy can tune with `CONFIG`. The default is `REDIS_CACHE_URL`, then `REDIS_URL`
+- `REDIS_ADMIN_URL` - Redis service that Watchmask can tune with `CONFIG`. The default is `REDIS_CACHE_URL`, then `REDIS_URL`
 - `DEBUG` - leave unset or `False` in production; enabling it slows every request (debug toolbar, no template caching) and is only meant for troubleshooting
 - Anime routing across scrobblers and importers - see the [grouped anime guide](grouped_anime.md)
 - `REGISTRATION` - set to `True` to allow new signups (needed for your first account), then set to `False` afterward
@@ -464,7 +466,7 @@ The only universally required variable is `SECRET`. For Docker installs you shou
 - `DEMO_ACCOUNT_ENABLED` - defaults to `False`. Set it to `True` to provision the built-in `demo` / `demodemo` account after migrations (shared-demo installs only). The setting gates provisioning; an account that already exists stays until you deactivate or delete it — `python manage.py floppy_preflight` warns when a known-password demo login is active
 - `ALLOWED_HOSTS` / `PUID` / `PGID` - `ALLOWED_HOSTS` is a comma-separated list of hostnames/IPs Django will accept requests for; `PUID` / `PGID` set the file-ownership user/group inside the container (match your host user, e.g. Unraid's `99`/`100`, if you hit permission errors)
 
-For the complete list, see the [Environment Variables documentation](https://github.com/dannyvfilms/Floppy/wiki/6.-Admin-and-Operations#environment-variables).
+Provider keys, integration settings and every other variable are read in `src/config/settings.py`.
 
 Example `.env` file:
 
@@ -498,7 +500,7 @@ CELERY_RESULT_BACKEND=redis://results:6379/0
 REDIS_ADMIN_URL=redis://cache:6379/0
 ```
 
-Floppy applies these rules:
+Watchmask applies these rules:
 
 1. `REDIS_CACHE_URL` uses `REDIS_URL` when it is empty or not set.
 2. `CELERY_BROKER_URL` uses `REDIS_URL` when it is empty or not set.
@@ -506,13 +508,13 @@ Floppy applies these rules:
 4. `REDIS_ADMIN_URL` uses `REDIS_CACHE_URL`, then `REDIS_URL`.
 5. The provider rate limiter continues to use `REDIS_URL`.
 
-Use a `redis://` or `rediss://` URL for Redis administration. Floppy skips
+Use a `redis://` or `rediss://` URL for Redis administration. Watchmask skips
 automatic tuning when `REDIS_ADMIN_URL` uses another scheme. Set
 `FLOPPY_REDIS_MAXMEMORY=0` to stop all automatic Redis tuning.
 
 Redis `CONFIG` changes the complete Redis server. A database number in a Redis
 URL does not isolate this change. `REDIS_ADMIN_URL` must normally select the
-cache Redis server. Grant `CONFIG` access only when you want Floppy to manage
+cache Redis server. Grant `CONFIG` access only when you want Watchmask to manage
 the memory limit and change `appendfsync=always` to `everysec`. You can also
 configure the Redis server directly.
 
@@ -522,14 +524,14 @@ Plan a service change before you select new URLs:
    does not receive queued or unacknowledged work from the old broker.
 2. Preserve results that you still need before you change
    `CELERY_RESULT_BACKEND`. The new backend does not contain old results.
-3. Expect the new cache to start empty. Floppy reloads sessions from its
+3. Expect the new cache to start empty. Watchmask reloads sessions from its
    database after a cache miss. Accounts and active sessions remain present.
 4. Restart the web, worker, and beat processes together. This makes all
    processes use the same configuration.
 
 ## Running on a small host
 
-Floppy sizes itself to the machine it finds. On startup it reads the container's cgroup
+Watchmask sizes itself to the machine it finds. On startup it reads the container's cgroup
 memory and CPU limits plus `/proc/meminfo`, picks a resource tier, and scales its process
 count, batch sizes, and background task cadence accordingly. The chosen tier and effective
 Celery worker topology are logged on the first line of the container's output:
@@ -554,10 +556,10 @@ into a hung one. If you have disabled swap to spare an SSD, 2 GB of RAM lands on
 
 Two things worth knowing:
 
-- If you set no `mem_limit` on the Floppy container, it sees the whole host's memory. That
-  is usually what you want on a dedicated VM. On a shared host, set `mem_limit` so Floppy
+- If you set no `mem_limit` on the Watchmask container, it sees the whole host's memory. That
+  is usually what you want on a dedicated VM. On a shared host, set `mem_limit` so Watchmask
   sizes itself to its share rather than to the machine.
-- Floppy gives Redis a memory ceiling and an LRU eviction policy at startup if Redis has
+- Watchmask gives Redis a memory ceiling and an LRU eviction policy at startup if Redis has
   none of its own, so an unbounded cache can't exhaust the host. It never overrides a
   `maxmemory` you configured yourself. Run `docker exec floppy python manage.py tune_redis
   --dry-run` to see what it would do.
@@ -574,7 +576,7 @@ scripts/smoke_worker_topology.sh --image floppy:worker-topology
 
 ## Measuring container memory
 
-Use `scripts/benchmark_memory.sh` to compare two already-built Floppy images without
+Use `scripts/benchmark_memory.sh` to compare two already-built Watchmask images without
 touching an existing deployment. It starts each image in its own disposable Compose project
 with SQLite, samples the healthy warmed container three times, and writes CSV/JSON reports
 under a temporary directory:
@@ -610,7 +612,7 @@ small host so the automatic resource profile can take effect.
 
 ## Non-Docker Gunicorn installs
 
-Source-based deployments must load Floppy's Gunicorn configuration so the
+Source-based deployments must load Watchmask's Gunicorn configuration so the
 host-derived worker settings and database/Redis fork-safety hooks are active:
 
 ```bash
@@ -659,6 +661,27 @@ See [docs/architecture/log-redaction.md](architecture/log-redaction.md).
 
 ## Upgrading container images
 
+### Moving from Yamtrack or Floppy
+
+Change the `image:` line to `ghcr.io/spacegoose02/watchmask` and keep your
+volumes and environment. Watchmask keeps the internal names it inherited, so
+nothing else needs to change: the `FLOPPY_*` variables and the older
+`YAMTRACK_*` names it still reads, the `/floppy` data path (with `/yamtrack`
+linked to it for older Compose files), the `floppy` service and container in
+the example Compose files, and the database names. Back up the database
+first; the first start can run many migrations.
+
+Do not point an install that runs a newer upstream image at an older
+Watchmask image: its database can have migrations Watchmask does not know.
+
+### API clients after v26.12.9
+
+The API Token in webhook URLs no longer authenticates REST API or MCP calls.
+Switch clients to an app token, or set `USER_TOKEN_API_ACCESS=True` for now.
+See [API and MCP](api.md#the-api-token-in-webhook-urls-does-not-work-for-the-api).
+
+### Image updates
+
 For SQLite upgrades with pending migrations, the container takes a verified
 recovery snapshot [automatically at startup](architecture/sqlite-startup.md#pending-migrations-automatic-snapshot-at-startup)
 before migrating. Set `FLOPPY_SQLITE_AUTO_SNAPSHOT=false` to require
@@ -693,13 +716,13 @@ lists the upgrade notices to include with the next hardened release.
   `/floppy/db`, or persist each configured SQLite data path. Pre-rename
   `/yamtrack/db` mounts still resolve, so existing setups keep working.
 - **Do not put the SQLite file on a network filesystem** such as NFS, SMB/CIFS,
-  or a NAS share that is mounted into Docker. Floppy uses SQLite WAL mode.
+  or a NAS share that is mounted into Docker. Watchmask uses SQLite WAL mode.
   [SQLite documents](https://sqlite.org/wal.html) that WAL does not work over a
   network filesystem. Use local storage or block storage. Set `DB_HOST` to use
   PostgreSQL if only network storage is available.
 - PostgreSQL stores its database files at `/var/lib/postgresql/data`; persist that path on the Postgres container.
 - Redis stores sessions and background-task state; resetting Redis can log users out, but it should not delete accounts if the database is persisted.
-- Do not assume `DATABASE_URL` enables PostgreSQL. Floppy uses Postgres only when `DB_HOST` is set.
+- Do not assume `DATABASE_URL` enables PostgreSQL. Watchmask uses Postgres only when `DB_HOST` is set.
 
 ## SQLite startup recovery
 
@@ -709,9 +732,9 @@ snapshot verified offline against both structural and relational failures.
 See [SQLite startup and migration preparation](architecture/sqlite-startup.md)
 for the preparation command, background verifier and exact blocking conditions.
 
-This section covers a broken *relationship* between rows, which Floppy can
+This section covers a broken *relationship* between rows, which Watchmask can
 often repair during explicit offline maintenance. Physical corruption of the file itself is a
-different failure: the startup log and recovery page say "Floppy cannot read
+different failure: the startup log and recovery page say "Watchmask cannot read
 the database file," and the fix is to restore a copy of the file, not repair
 rows. `sqlite-recovery/` below does not help there, because it is only ever
 written while repairing a relationship; use `BACKUP_DIR/database/` instead
@@ -720,10 +743,10 @@ written while repairing a relationship; use `BACKUP_DIR/database/` instead
 Stop all database writers and use `python manage.py sqlite_startup --recover`
 in a one-off container with the same image and mounts. This invokes the
 existing backup-protected recovery policy. If that check finds an album artist credit whose album or artist no longer
-exists, Floppy creates a verified backup, removes only that invalid credit,
+exists, Watchmask creates a verified backup, removes only that invalid credit,
 and checks the database again.
 
-For any other relationship conflict, Floppy writes a bounded report beside
+For any other relationship conflict, Watchmask writes a bounded report beside
 the database as `db.sqlite3.integrity.json`. The report counts every conflict
 but includes at most 20 row samples, so a large incident cannot fill the log.
 Startup then remains idle and unhealthy without running migrations or services;
@@ -736,13 +759,13 @@ log, or use the matching `incident_token`/`actions` entry in the protected
 report; the fingerprint is an identifier, not an approval. There are two
 choices:
 
-1. **Restore or repair:** stop Floppy, back up the database with its `-wal` and
+1. **Restore or repair:** stop Watchmask, back up the database with its `-wal` and
    `-shm` files, then restore a known-good copy or repair the named rows.
 2. **Quarantine:** set
    `FLOPPY_SQLITE_CONFLICT_ACTION=quarantine:<incident-token>` for the offline
-   `sqlite_startup --recover` command. Floppy first writes and verifies a full backup under
+   `sqlite_startup --recover` command. Watchmask first writes and verifies a full backup under
    `sqlite-recovery/`, then removes the orphaned child rows and verifies all
-   relationships again. Floppy refuses to quarantine a table that has no usable
+   relationships again. Watchmask refuses to quarantine a table that has no usable
    SQLite row ID or that carries any trigger; the log names the reason and those
    rows must be repaired manually.
 
@@ -753,7 +776,7 @@ old approval cannot apply to a later or changed incident. Remove
 database or its `-wal` or `-shm` files.
 
 If the log says that the database is busy, another process still holds a
-write lock. Stop that process, then restart Floppy. Do not delete the database
+write lock. Stop that process, then restart Watchmask. Do not delete the database
 or its lock files to resolve this conflict.
 
 ## Startup diagnostics
@@ -806,13 +829,13 @@ Each check reports one of four results:
 | Result | Meaning | Effect on the exit code |
 |--------|---------|-------------------------|
 | `ok` | The check passed. | none |
-| `warn` | Floppy can start, but there is a risk. | none |
-| `FAIL` | Floppy cannot start until you correct this. | exit code 1 |
+| `warn` | Watchmask can start, but there is a risk. | none |
+| `FAIL` | Watchmask cannot start until you correct this. | exit code 1 |
 | `skip` | The check did not run. | none |
 
 A failure names the problem, the cause, and what to do. Each instruction starts
 with the place to do it: `[HOST]` for the machine that runs Docker, `[COMPOSE]`
-for the stack definition, and `[CONTAINER]` for a shell inside Floppy. An
+for the stack definition, and `[CONTAINER]` for a shell inside Watchmask. An
 example:
 
 ```
@@ -843,7 +866,7 @@ already applies migrations and retries them.
 removed or renamed. New keys do not change it, so a supervisor that reads the
 current keys keeps working.
 
-Use `--json` for a systemd unit that must not start Floppy on a broken
+Use `--json` for a systemd unit that must not start Watchmask on a broken
 installation:
 
 ```ini
@@ -883,7 +906,7 @@ docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' ghcr.io/spac
 
 # Run it once, disposably, and check the startup identity line and, if you
 # can trigger one, the heartbeat/timeout behavior described above.
-docker run --rm ghcr.io/spacegoose02/watchmask@sha256:<digest> 2>&1 | grep 'Floppy runtime:'
+docker run --rm ghcr.io/spacegoose02/watchmask@sha256:<digest> 2>&1 | grep 'Watchmask runtime:'
 ```
 
 If a moving tag such as `latest` still reports an older `COMMIT_SHA` after a
@@ -907,10 +930,10 @@ Grouped anime conversion validates provider data before it writes and commits
 the grouped show, seasons, episode history, provider links, preference, and old
 MAL-row markers together. A retry after a successful conversion is a no-op.
 
-If Floppy reports `ANIME-MIGRATION-STALE-001`, reload the page and try again so
+If Watchmask reports `ANIME-MIGRATION-STALE-001`, reload the page and try again so
 it can validate the current source row. For `ANIME-MIGRATION-PARTIAL-001` or
 `ANIME-MIGRATION-AMBIGUOUS-001`, leave the existing rows unchanged, back up the
-database, and include the code when asking for support. Floppy deliberately
+database, and include the code when asking for support. Watchmask deliberately
 does not guess whether coexisting episode rows are migration residue or a
 legitimate rewatch.
 
@@ -925,16 +948,16 @@ If you import from a private Trakt profile, configure OAuth first:
    - `TRAKT_API` = your Trakt client ID
    - `TRAKT_API_SECRET` = your Trakt client secret
 
-Behind a reverse proxy, also set `URLS=https://your_domain.com` so Floppy generates the correct external callback URL.
+Behind a reverse proxy, also set `URLS=https://your_domain.com` so Watchmask generates the correct external callback URL.
 
 ### Instances not served over HTTPS
 
 Trakt rejects any redirect URI that is not HTTPS, unless the host is loopback
-(`localhost` or `127.0.0.1`). If Floppy is reached over plain HTTP at a LAN
+(`localhost` or `127.0.0.1`). If Watchmask is reached over plain HTTP at a LAN
 address such as `http://192.168.1.50:8000`, the browser redirect flow cannot
 work at all.
 
-Floppy detects this and uses Trakt's device code flow instead: it shows you an
+Watchmask detects this and uses Trakt's device code flow instead: it shows you an
 8-character code to enter at [trakt.tv/activate](https://trakt.tv/activate). In
 that case set the Trakt app's Redirect URI to `urn:ietf:wg:oauth:2.0:oob`.
 
@@ -942,7 +965,7 @@ Set `URLS=https://your_domain.com` if you would rather use the one-click browser
 flow.
 
 If scheduled Trakt imports fail with "Trakt rejected the token refresh", the
-Redirect URI on your Trakt app does not match the one Floppy used when you
+Redirect URI on your Trakt app does not match the one Watchmask used when you
 connected. Set `URLS=https://your_domain.com`, make sure the Trakt app lists
 `https://your_domain.com/import/trakt/private`, and reconnect Trakt.
 
@@ -971,7 +994,7 @@ environment:
 An administrator adds sign-in providers under **Settings > Advanced > Sign-in Providers**:
 
 - **OpenID Connect** (Tinyauth, Authelia, Pocket ID, Authentik, and so on): enter the issuer URL, client ID and secret, then edit the provider to copy its redirect URL (`https://your_domain.com/accounts/oidc/<id>/login/callback/`) into the provider's client settings.
-- **Sign in with BingeBandit**: enter the BingeBandit server URL. People sign in by approving a code on BingeBandit, the same way a TV is signed in. Anyone who already connected that server under Integrations is linked automatically on their first BingeBandit sign-in.
+- **Sign in with BingeBandit**: enter the BingeBandit server URL. People sign in by approving a code on BingeBandit, the same way a TV is signed in. Anyone who already connected that server on the Import page is linked automatically on their first BingeBandit sign-in, matched by BingeBandit user id. Admin accounts are never linked automatically. See the [BingeBandit guide](integrations/bingebandit.md#sign-in-with-bingebandit).
 
 Each provider has two switches. **Create an account for anyone who signs in with it** is off by default: someone without a linked account is sent back to the sign-in page and told to sign in with their password, then link the provider under **Settings > Account > Link or Unlink Sign-ins**. **Show on the sign-in page** hides the button without stopping people from linking it.
 

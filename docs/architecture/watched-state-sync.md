@@ -1,6 +1,6 @@
 # Watched-state synchronization
 
-How completion state is represented, how it moves between Floppy and a media
+How completion state is represented, how it moves between Watchmask and a media
 server, and — mostly — what stops it moving when it shouldn't.
 
 The governing asymmetry: **a wrong "watched" costs a checkmark; a wrong
@@ -40,7 +40,7 @@ Container types (TV shows, seasons) get no row: their state is derived from
 children. Podcast *episodes* get none either — they have no `Item` at all — and
 that is a declared capability limitation, not an oversight.
 
-`play_count` is a **projection only**. Floppy models a repeat as an extra row;
+`play_count` is a **projection only**. Watchmask models a repeat as an extra row;
 every provider models it as a scalar with no per-play identity, and Jellyfin's
 write is a *set*, not an increment. Only the `watched` boolean crosses a
 binding. Without that restriction "a retry is not a rewatch" is unenforceable.
@@ -149,8 +149,8 @@ never depends on the broker.
 - **Coalesce** pending writes for the same item; never supersede an in-flight
   one, whose receipt must become durable first.
 - **Own-origin skip.** A change is never delivered to the binding that caused
-  it. Combined with echo correlation this covers both `A → Floppy → A` and
-  `A → Floppy → B → Floppy`.
+  it. Combined with echo correlation this covers both `A → Watchmask → A` and
+  `A → Watchmask → B → Watchmask`.
 
 Celery owns no retry: `deliver_watched_state` is `max_retries=0` and the row's
 `next_attempt_at` owns backoff, because a Celery retry would skip read-first.
@@ -180,7 +180,7 @@ Three more delivery operations sit beside `watched` and `rating`:
   yet.
 - `status` is the tracking status of a movie or show (`payload.status`), queued
   from the `Movie`/`TV` save signal when the status changed. The latest waiting
-  one wins. Mapping Floppy's statuses to a service's is the adapter's job.
+  one wins. Mapping Watchmask's statuses to a service's is the adapter's job.
 - Both need their own approved capability (`play.push`, `status.push`), so a
   service can be given one without the other.
 

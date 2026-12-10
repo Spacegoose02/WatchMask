@@ -57,7 +57,7 @@ and a reason:
 | kodi | `STOP_ONLY` | Sends stop and end |
 | stremio | `START_ONLY` | The addon's `subtitles` beacon is a start ping; completion comes from the delayed verifier |
 | scrobble | `FINAL_ONLY` | The scrobble API only accepts stop/completion events |
-| check-in | `FINAL_ONLY` | Floppy's own Check-in button; every call is a deliberate user action |
+| check-in | `FINAL_ONLY` | Watchmask's own Check-in button; every call is a deliberate user action |
 
 `START_ONLY` and `FINAL_ONLY` are the exceptions. They live in the table so
 there is one place to look, not a special case inside an integration.
@@ -72,8 +72,8 @@ observation carrying watched evidence completes a session.
 
 ## Manual marks and echoes
 
-A manual mark for something Floppy already has as watched adds no play
-(`BaseWebhookProcessor._is_manual_mark`). Floppy's own watched-state push
+A manual mark for something Watchmask already has as watched adds no play
+(`BaseWebhookProcessor._is_manual_mark`). Watchmask's own watched-state push
 comes back from Jellyfin as a checkmark toggle stamped with the push time,
 which the play-time dedupe cannot tell from a new play. See
 `docs/architecture/watched-state-sync.md` ("Convergent").

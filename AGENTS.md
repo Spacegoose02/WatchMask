@@ -294,7 +294,7 @@ Models/migrations and divergent UI normally require manual adaptation. Provider 
 - Treat `wiki/` as its own git repo (not a submodule); run commits/pushes from `wiki/`.
 - Do not add `wiki/` to the main repo index; it should remain untracked here.
 - Primary local development is source-run Django with Redis, Celery worker/beat, and Tailwind watcher.
-- Secondary Docker usage is for deployment or quick smoke runs; the compose files use the prebuilt `ghcr.io/dannyvfilms/floppy` image.
+- Secondary Docker usage is for deployment or quick smoke runs; the compose files use the prebuilt `ghcr.io/spacegoose02/watchmask` image.
 
 ## Documentation Policy
 `docs/` holds only permanent, public-facing, non-situational documentation: install and deployment guides, architecture contracts, integration guides, and playbooks that stay true as the code changes. Everything else is temporary agent storage during development and must not be committed: plans, handoffs, investigations, analyses, requirement checklists, benchmark and PR screenshots, upstream-port ledgers, and per-task reports. Keep those under `docs/plans/` (ignored by git) and delete them when the work lands. When unsure whether a document belongs, apply this rule: if it describes a moment, a task or a person's working context rather than how the project works today, it does not belong in the repo. Never commit absolute local paths, usernames or machine details.

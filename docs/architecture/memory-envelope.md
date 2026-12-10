@@ -1,12 +1,12 @@
 # Memory envelope
 
-Floppy's ordinary footprint is already small. What is not yet bounded is its
+Watchmask's ordinary footprint is already small. What is not yet bounded is its
 **high water** — the size it reaches briefly, during a routine job, and then
 gives back.
 
 A container that settles below 800 MiB is not honestly a "under 1 GB
 application" if a nightly backup can take its cgroup to 5 GB. An operator
-running Floppy under a 1 GB limit needs it to boot, back up and serve inside
+running Watchmask under a 1 GB limit needs it to boot, back up and serve inside
 that limit, not on average.
 
 ## Two envelopes, deliberately separate
@@ -204,7 +204,7 @@ The write path supports that reading. `sqlite3.Connection.backup()` copies the
 whole database through ordinary buffered I/O, and `PRAGMA quick_check` then
 reads every page of the copy back — so one snapshot charges the container
 roughly **twice the database's size** in the cgroup's `file` accounting, for a
-file Floppy will not read again until the live database is unreadable.
+file Watchmask will not read again until the live database is unreadable.
 
 **This is now confirmed.** A production capture of a 31-second snapshot of a
 ~2.06 GB database: process RSS moved **0.2 MB**, cgroup rose **1.75 GB**, page
@@ -556,7 +556,7 @@ feature-detection fallback under test.
 Two practical notes from the first harness run against a 2.1 GB database:
 
 - **Budget at least 3× the database size of Docker storage.** Each rung holds
-  the database and a full second copy of it. Floppy's own pre-flight correctly
+  the database and a full second copy of it. Watchmask's own pre-flight correctly
   refuses the backup without the room, which scores the rung `unverified`; the
   ladder now checks disk before booting and scores `no_disk` instead, so a
   disk problem is never mistaken for a memory result. On Docker Desktop the
@@ -622,5 +622,5 @@ When the measurements exist, report **two** numbers, never one:
 - **Operational cgroup ceiling** — raw cgroup memory including filesystem
   cache during supported routine jobs.
 
-"Floppy normally settles below X, and routine supported workloads remain below
+"Watchmask normally settles below X, and routine supported workloads remain below
 Y."

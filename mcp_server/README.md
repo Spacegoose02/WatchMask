@@ -1,8 +1,8 @@
-# Floppy MCP Server
+# Watchmask MCP Server
 
-An MCP (Model Context Protocol) server that wraps the Floppy REST API
+An MCP (Model Context Protocol) server that wraps the Watchmask REST API
 (`src/api/`) so AI agents (Claude Code, Claude Desktop, etc.) can search,
-track, and manage a user's Floppy library — with the same level of
+track, and manage a user's Watchmask library — with the same level of
 access as the web UI.
 
 Rather than exposing every REST route 1:1, this server groups them into 20
@@ -12,20 +12,22 @@ intent.
 
 ## Setup
 
-The Docker image bundles this package, so if you're running Floppy via
+The Docker image bundles this package, so if you're running Watchmask via
 Docker there's nothing to install — see "Running (Docker)" below. For a
 source/non-Docker install:
 
 ```bash
-cd /path/to/Floppy
+cd /path/to/watchmask
 uv sync --locked
 ```
 
-Configure the server with two environment variables:
+Configure the server with two environment variables. They, the `floppy_mcp`
+package and the `floppy` container keep the names Watchmask inherited, so
+existing setups keep working:
 
-- `FLOPPY_URL` — the Floppy origin plus any configured base prefix. The client
-  appends `/api/v1/`. Use `https://floppy.example.com` for a root install or
-  `https://floppy.example.com/floppy` for a `/floppy` prefix. Do not include
+- `FLOPPY_URL` — the Watchmask origin plus any configured base prefix. The client
+  appends `/api/v1/`. Use `https://watchmask.example.com` for a root install or
+  `https://watchmask.example.com/floppy` for a `/floppy` prefix. Do not include
   `/api/v1`. The URL must use HTTP or HTTPS, include a host, and have no query
   or fragment. A trailing slash is optional.
 - `FLOPPY_TOKEN` — an app token created under Settings → Integrations in the
@@ -34,7 +36,7 @@ Configure the server with two environment variables:
   token in commits, logs, screenshots, or shared shell history. If one is
   exposed, revoke it in Settings → Integrations. Sent as an `X-API-Key` header.
 
-The Floppy host also publishes these API references:
+The Watchmask host also publishes these API references:
 
 - `/api/docs/` — offline, read-only API index.
 - `/api/openapi.yaml` — reviewed, committed 41-operation subset for supported integrations and MCP.
@@ -48,7 +50,7 @@ that shipped with that image — no separate install or update step, and no
 drift between the app and the tool code:
 
 ```bash
-claude mcp add floppy \
+claude mcp add watchmask \
   --env FLOPPY_TOKEN="$FLOPPY_TOKEN" \
   -- docker exec -i -e FLOPPY_TOKEN floppy python -m floppy_mcp.server
 ```
@@ -64,19 +66,19 @@ Set both variables before starting the server. `FLOPPY_URL` is the instance
 origin (or base prefix), not an `/api/v1` URL.
 
 ```bash
-FLOPPY_URL=https://floppy.example.com \
+FLOPPY_URL=https://watchmask.example.com \
 FLOPPY_TOKEN='replace-with-your-api-token' \
 uv run --no-sync python -m floppy_mcp.server
 ```
 
 Register a root install with Claude Code as shown below. For an instance under
-the `/floppy` prefix, set `FLOPPY_URL=https://floppy.example.com/floppy` instead.
+the `/floppy` prefix, set `FLOPPY_URL=https://watchmask.example.com/floppy` instead.
 
 ```bash
-claude mcp add floppy \
-  --env FLOPPY_URL=https://floppy.example.com \
+claude mcp add watchmask \
+  --env FLOPPY_URL=https://watchmask.example.com \
   --env FLOPPY_TOKEN="$FLOPPY_TOKEN" \
-  -- uv run --directory /path/to/Floppy --no-sync python -m floppy_mcp.server
+  -- uv run --directory /path/to/watchmask --no-sync python -m floppy_mcp.server
 ```
 
 The source workspace is installed from the shared root lock, so changes under
@@ -127,7 +129,7 @@ docs) or run `uvicorn floppy_mcp.server:mcp.streamable_http_app`.
   untracked title is created with POST. The underlying generic POST remains an
   append operation and defaults an omitted status to `Planning`.
 
-- **`status`** on `track_media` accepts the display names Floppy uses in
+- **`status`** on `track_media` accepts the display names Watchmask uses in
   the UI (`"Planning"`, `"In progress"`, `"Paused"`, `"Completed"`,
   `"Dropped"`); the tool translates them to the API's numeric wire format
   internally.
@@ -148,13 +150,13 @@ docs) or run `uvicorn floppy_mcp.server:mcp.streamable_http_app`.
 ## Testing
 
 ```bash
-cd /path/to/Floppy
+cd /path/to/watchmask
 uv sync --locked --package floppy-mcp --extra dev
 uv run --package floppy-mcp --extra dev --no-sync pytest mcp_server/tests/ -q
 ```
 
 Tests mock the REST API with `respx` and assert each tool sends the
-expected HTTP method/path/params/body — no live Floppy instance needed
+expected HTTP method/path/params/body — no live Watchmask instance needed
 for the unit suite. They were also verified end-to-end against a running
 `manage.py runserver` + Celery worker instance covering tracking, list
 membership, tags, history, statistics, settings, and async task dispatch.

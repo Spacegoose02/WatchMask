@@ -1,7 +1,7 @@
 # FlexGet and download-tool integration
 
-How an external download tool tells Floppy what you want and what you own, by
-provider id, without Floppy running anything new. FlexGet's `floppy_list`
+How an external download tool tells Watchmask what you want and what you own, by
+provider id, without Watchmask running anything new. FlexGet's `floppy_list`
 plugin is the reference client; the same calls work from `curl` or any script.
 
 The runnable half of this document is
@@ -15,7 +15,7 @@ SECRET=test-only scripts/test.sh api.tests.test_fork_media_collection
 
 ## What it gives you
 
-Two things in Floppy, kept separate on purpose:
+Two things in Watchmask, kept separate on purpose:
 
 | Concept | Meaning | Where it shows |
 |---|---|---|
@@ -51,7 +51,7 @@ a TMDB search by name when an entry carries no id at all.
 Episodes are addressed by their **show's** TMDB id plus season and episode
 numbers. No episode-level id is needed.
 
-A title Floppy has never seen is created from provider metadata on first use,
+A title Watchmask has never seen is created from provider metadata on first use,
 so a client does not have to track or search for it beforehand. A movie or show
 created this way is stored with its release date and its IMDb and TVDB ids, so
 list reads return them in `release_datetime` and `ids` straight away.
@@ -86,7 +86,7 @@ List reads are paginated with `limit` (at most 200) and `offset`; follow
 Limits:
 
 - Lists do not hold single episodes.
-- A season can only be added when Floppy already has that season; movies and
+- A season can only be added when Watchmask already has that season; movies and
   shows are created on demand. Anime on the TMDB or TVDB route is not created
   on demand (it is stored as TV in the anime bucket); use `tv` for it.
 - Smart lists are filled from their rules, so write to manual lists only. A
@@ -119,7 +119,7 @@ fields it sends.
 | `audio_channels` | Free text, at most 20 characters (`5.1`, `7.1.2`) |
 | `is_3d` | `true` or `false` |
 | `bitrate` | Audio bitrate in kbps, a whole number |
-| `collected_at` | ISO 8601 date and time (a time without an offset is read in Floppy's time zone); defaults to now |
+| `collected_at` | ISO 8601 date and time (a time without an offset is read in Watchmask's time zone); defaults to now |
 
 | Status | Meaning |
 |---|---|
@@ -141,11 +141,11 @@ and punctuation are ignored, so `Blu-ray` matches `bluray`); without a sent
 leaves the other one unchanged.
 
 `DELETE` removes only the copy the API created. A copy added by hand in
-Floppy (for example a disc with its own details) is left alone, and `DELETE`
+Watchmask (for example a disc with its own details) is left alone, and `DELETE`
 answers `404` when only such copies exist. Add `?all=true` to remove every
 copy of the title.
 
-Anime episodes can live in the anime library or, for a show Floppy has not
+Anime episodes can live in the anime library or, for a show Watchmask has not
 seen before, in the default library. With `?library_media_type=anime` the API
 looks in the anime library first and falls back to the default library, so a
 call finds an episode wherever it was created. Add `&strict_library=true` to
@@ -167,7 +167,7 @@ FlexGet's `floppy_list` plugin wraps the calls above as a managed list, so it
 works as an input and with `list_add`, `list_remove`, `list_match`, and
 `list_clear`.
 
-Download what is on a Floppy list:
+Download what is on a Watchmask list:
 
 ```yaml
 tasks:

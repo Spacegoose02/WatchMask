@@ -1,6 +1,6 @@
 # Log redaction
 
-Floppy removes credentials from log output before a handler writes the output.
+Watchmask removes credentials from log output before a handler writes the output.
 This page records the contract, because the boundary is easy to move by
 accident and a fault in it is silent: the log looks correct, and the secret is
 in it.
@@ -139,8 +139,8 @@ need their own log policy.
 
 **OAuth `client_id` parameters.** A `client_id` identifies the application, not
 the user, so it is not a secret and it stays readable. One case needs care.
-Trakt sends Floppy's `client_id` a second time as a `trakt-api-key` header, and
-Floppy loads that value from the `TRAKT_API_FILE` secret family. The header form
+Trakt sends Watchmask's `client_id` a second time as a `trakt-api-key` header, and
+Watchmask loads that value from the `TRAKT_API_FILE` secret family. The header form
 stays redacted, because `trakt-api-key` ends in a keyword:
 
 ```text
@@ -148,7 +148,7 @@ headers={'trakt-api-key': '[REDACTED]'}      redacted
 ?client_id=floppy-web&state=abc              not redacted
 ```
 
-The second form is an authorize URL that Floppy builds as a redirect target.
+The second form is an authorize URL that Watchmask builds as a redirect target.
 It reaches a log by the same narrow route an authorization `code` does, and the
 same instruction applies: do not put one in a log message. Use `safe_url()`.
 

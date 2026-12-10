@@ -4,13 +4,13 @@ How `integrations/imports/psn.py` turns PSN's lifetime playtime into game entrie
 
 ## What PSN reports
 
-Per title: lifetime play duration, first and last played time. Nothing per session, so Floppy
+Per title: lifetime play duration, first and last played time. Nothing per session, so Watchmask
 cannot know *when* within a sync window the time was played. PS4 and PS5 releases of one game
 resolve to the same IGDB game and are summed before anything is written.
 
 ## How a game's time is logged
 
-Each play of a game in Floppy is one `Game` row: start date, end date, minutes. History's
+Each play of a game in Watchmask is one `Game` row: start date, end date, minutes. History's
 **Repeats** mode spreads a row's minutes evenly across its date range; **Sessions** mode shows
 the row as one entry. Both read the same rows, so the importer only has to write sensible dates.
 
@@ -29,7 +29,7 @@ Only" and lives on `PSNAccount.import_existing_playtime`. "Only Sync New Items" 
 "Sync New Items and Overwrite Existing" behave the same for PSN: a sync only adds rows, so there
 is nothing to overwrite.
 
-A game deleted in Floppy stays deleted; its snapshot still advances so the old time is not
+A game deleted in Watchmask stays deleted; its snapshot still advances so the old time is not
 logged later.
 
 A scheduled sync is skipped when the cache is unreachable, because without the lock an overlapping sync

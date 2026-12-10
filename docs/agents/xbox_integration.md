@@ -4,7 +4,7 @@ Reference for the Xbox game importer: how a user connects it, how many OpenXBL
 requests a sync costs, what data is stored and logged on each side, and exactly
 what disconnecting does and does not do.
 
-Xbox Live has no public API. Floppy talks to **OpenXBL** (`https://xbl.io`), a
+Xbox Live has no public API. Watchmask talks to **OpenXBL** (`https://xbl.io`), a
 third-party gateway, using a per-user API key the user pastes in. There is no
 OAuth flow and no instance-wide key: every user brings their own.
 
@@ -23,7 +23,7 @@ OpenXBL can change them without notice.
    ("Sign up at xbl.io, verify your phone number, and grab your key from the
    dashboard" — [xbl.io/getting-started](https://xbl.io/getting-started)).
 2. They copy the API key from the OpenXBL dashboard.
-3. In Floppy: **Settings → Import → Xbox**, paste the key, press **Connect Xbox**
+3. In Watchmask: **Settings → Import → Xbox**, paste the key, press **Connect Xbox**
    (`POST /import/xbox/connect`).
 
 What connect does, in order (`xbox_connect` in `src/integrations/views.py:1912`):
@@ -47,7 +47,7 @@ rejected up front rather than silently treated as `new`
 
 ### What "owned" means here
 
-Xbox exposes no purchase library. Floppy approximates it with the union of
+Xbox exposes no purchase library. Watchmask approximates it with the union of
 `titleHistory` and the per-player achievement list — everything the account has
 launched. Non-game titles (Netflix, Twitch, the Store) are dropped before any
 IGDB lookup, and not every title publishes `MinutesPlayed`, so some games import
@@ -83,7 +83,7 @@ Per import (`XboxImporter.import_data` in `src/integrations/imports/xbox.py:192`
 
 A 300-game library is **5 OpenXBL requests per sync**, plus 1 at connect. Even a
 daily schedule on a large library sits far under the free tier's 150/hour. The
-free plan is the right recommendation; nothing in Floppy's usage justifies a
+free plan is the right recommendation; nothing in Watchmask's usage justifies a
 paid tier.
 
 The slow, expensive part of an Xbox import is IGDB, not OpenXBL: each unmatched
@@ -91,7 +91,7 @@ title costs up to three IGDB searches
 (`_search_names` in `src/integrations/imports/xbox.py:88`) against a
 3 req/sec budget.
 
-### Floppy's own throttle
+### Watchmask's own throttle
 
 `https://xbl.io/api` is mounted with `LimiterAdapter(per_hour=120)`
 (`src/app/providers/services.py:295`) — deliberate
@@ -126,7 +126,7 @@ on the next run without user action.
 
 ## Privacy and request-log retention
 
-### What Floppy stores
+### What Watchmask stores
 
 `XboxAccount` in `src/integrations/models.py:768` holds:
 
@@ -187,11 +187,11 @@ Policy):
 Because the title and stats endpoints are keyed by XUID in the path, OpenXBL's
 request logs necessarily record which XUID was queried and when — i.e. a user's
 sync schedule and library-fetch cadence are visible to OpenXBL for as long as it
-keeps those logs. Floppy cannot shorten or delete them; only OpenXBL can.
+keeps those logs. Watchmask cannot shorten or delete them; only OpenXBL can.
 
 There is no way to point the integration at a different gateway:
 `XBOX_API_BASE_URL` in `src/integrations/xbox_api.py:28` is a constant, not a
-setting. Self-hosting Floppy does not avoid the third party here.
+setting. Self-hosting Watchmask does not avoid the third party here.
 
 ## Disconnect behavior
 
@@ -224,18 +224,18 @@ Connect again with the same or a new key. `update_or_create` refreshes the key,
 XUID, and gamertag and clears `connection_broken` / `last_error_message`, so a
 broken connection is repaired by reconnecting rather than needing a reset.
 
-Re-importing does **not** resurrect games the user deleted in Floppy: Xbox keeps
+Re-importing does **not** resurrect games the user deleted in Watchmask: Xbox keeps
 reporting a title forever once launched, so deleted media is checked and skipped
 on every run (`src/integrations/imports/xbox.py:380`).
 
 ### Rotating the key at OpenXBL
 
-Regenerating the key on xbl.io does not tell Floppy. The stored key starts
+Regenerating the key on xbl.io does not tell Watchmask. The stored key starts
 returning 401/402, the account is marked broken with "Invalid or expired OpenXBL
 API key. Reconnect your Xbox account.", and the schedule keeps firing and
 failing until the user pastes the new key.
 
-### Deleting a Floppy user
+### Deleting a Watchmask user
 
 `XboxAccount.user` is a `OneToOneField(on_delete=CASCADE)`, so the account row
 goes with the user. The recurring `PeriodicTask` does **not** — it holds

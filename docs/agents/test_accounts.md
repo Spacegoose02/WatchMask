@@ -1,6 +1,6 @@
 # Test accounts
 
-Floppy has an explicit `User.is_test_account` flag for disposable, QA, and
+Watchmask has an explicit `User.is_test_account` flag for disposable, QA, and
 automation users. Accounts with this flag are excluded from normal user
 pickers, including Plex webhook sharing. The flag is independent of Plex
 configuration and import history, so real users remain selectable whether or

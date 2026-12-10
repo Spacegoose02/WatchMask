@@ -1,7 +1,7 @@
 # Recommendations for external clients
 
-What a media-server plugin or other library builder needs to turn a user's Floppy
-history into a recommendation list, using IMDb/TMDB/TVDB ids rather than Floppy's
+What a media-server plugin or other library builder needs to turn a user's Watchmask
+history into a recommendation list, using IMDb/TMDB/TVDB ids rather than Watchmask's
 own item ids. Written for plugins such as JellyNext, which today read the same
 shapes from Trakt.
 
@@ -32,7 +32,7 @@ What is in it differs by type:
 - `movie`: the user's Planning list plus new titles that match their taste.
   Anything completed, dropped or in progress is left out, so a movie they
   watched stays out even after the file is deleted from the media server.
-- `tv`: the user's Planning list, ranked by taste. Floppy has no row of new,
+- `tv`: the user's Planning list, ranked by taste. Watchmask has no row of new,
   untracked TV recommendations, so a client wanting those must look elsewhere.
 
 ```json
@@ -56,13 +56,13 @@ What is in it differs by type:
 
 Things a client must handle:
 
-- `ids` keys are present only when Floppy resolved them. A TV pick can lack
-  `tvdb`. Skip or look it up yourself; Floppy does not guess.
-- The first call can be slow or return an empty list while Floppy builds the
+- `ids` keys are present only when Watchmask resolved them. A TV pick can lack
+  `tvdb`. Skip or look it up yourself; Watchmask does not guess.
+- The first call can be slow or return an empty list while Watchmask builds the
   user's Discover rows. Call again later; `POST /api/v1/discover/refresh/` forces a rebuild.
-- `404` means the user turned Discover off in Floppy. `400` means `media_type`
+- `404` means the user turned Discover off in Watchmask. `400` means `media_type`
   is not `movie` or `tv`.
-- Ids missing from Floppy's own records are fetched from TMDB per pick, then
+- Ids missing from Watchmask's own records are fetched from TMDB per pick, then
   cached, so a cold first page is slower than later ones. Keep `limit` modest.
 
 ## Watch history
@@ -71,8 +71,8 @@ Things a client must handle:
 Each entry carries `provider_external_ids` (`tmdb_id`, `imdb_id`, `tvdb_id`) when
 known, plus the watch date. Use `limit` and `offset` to page.
 
-## What Floppy does not provide
+## What Watchmask does not provide
 
-Floppy has no Trakt-compatible server, no Trakt device-code login, and no
+Watchmask has no Trakt-compatible server, no Trakt device-code login, and no
 trending list of its own (its trending rows come from Trakt). A client written
-for Trakt needs a Floppy provider; it cannot just change a base URL.
+for Trakt needs a Watchmask provider; it cannot just change a base URL.

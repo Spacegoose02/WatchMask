@@ -87,7 +87,7 @@ Plex allows "Anime" or "Documentary" libraries to contain both Movies and TV Sho
 Real-time webhooks (`src/integrations/webhooks/plex.py`) share the same ID resolution logic as the importer.
 
 -   **Scrobble vs. Play**: Only `media.scrobble` events (90% completion) count as "watched" history.
--   **User Mapping**: The webhook token selects the Yamtrack user, then the payload `Account.title` must match `user.plex_usernames`. If the username is missing or not allowed, the event is ignored.
+-   **User Mapping**: The webhook token selects the Watchmask user, then the payload `Account.title` must match `user.plex_usernames`. If the username is missing or not allowed, the event is ignored.
 -   **User Mapping Caveat**: Webhooks do not map Plex account IDs; if you allow multiple usernames, events can mix.
 -   **Deduplication**: Episode scrobbles within 5 seconds of the last recorded play are treated as duplicates. Movies update an existing in-progress entry or create a new completed entry; there is no minute-based dedupe for webhooks.
 -   **Dedupe Intent**: Webhook dedupe is tuned for bursty duplicate deliveries; import dedupe is tuned for replaying long history pages, so the rules intentionally differ.
@@ -97,7 +97,7 @@ Real-time webhooks (`src/integrations/webhooks/plex.py`) share the same ID resol
 
 ### Shared webhook routing
 
-A Plex webhook owner can share the existing tokenized webhook endpoint with other Floppy users from **Settings → Integrations**. Each share stores one or more comma-separated Plex usernames for the recipient and an owner-selected library allow-list. Shares are disabled until the recipient explicitly enables them.
+A Plex webhook owner can share the existing tokenized webhook endpoint with other Watchmask users from **Settings → Integrations**. Each share stores one or more comma-separated Plex usernames for the recipient and an owner-selected library allow-list. Shares are disabled until the recipient explicitly enables them.
 
 The webhook URL and Plex token remain owned by the sharing user. Incoming events are matched to enabled shares when the Plex username matches any configured username, then processed into the recipient's history and playback state. Plex API lookups and collection metadata use the owner's Plex account, so recipients do not need to connect Plex separately. Share IDs, rather than Plex tokens, are passed to Celery; the worker reloads the share and rechecks that it is still enabled before processing.
 

@@ -67,7 +67,7 @@ use `created_at`. Explicit clear records participate in that comparison.
 Only native, confirmed TMDb movie, show and episode identities are written.
 Custom episode orders, other metadata sources, ambiguous identities and
 unsupported items are skipped. Seasons stay local. Scores round to the nearest
-half-point, with ties rounded up, and clamp to 0.5–10. Floppy's original score
+half-point, with ties rounded up, and clamp to 0.5–10. Watchmask's original score
 is unchanged. Clears delete the TMDb rating; deleting tracking history is not a
 rating clear. No remote rating is imported. TMDb may remove a rated title from
 its watchlist according to the user's TMDb account settings.

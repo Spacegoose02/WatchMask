@@ -1,6 +1,6 @@
 # Theming
 
-Floppy resolves its colour theme on the server, not in the browser. This page
+Watchmask resolves its colour theme on the server, not in the browser. This page
 records the contract, because two of its rules are easy to break by accident and
 neither failure is visible in the theme the author has open.
 

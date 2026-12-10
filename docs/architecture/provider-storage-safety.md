@@ -1,10 +1,10 @@
 # Provider storage and migration safety
 
-Floppy stores metadata from providers that Floppy does not control. Provider text can change length without a Floppy release. Database fields must therefore distinguish between values that have a real application bound and opaque provider payloads that do not.
+Watchmask stores metadata from providers that Watchmask does not control. Provider text can change length without a Watchmask release. Database fields must therefore distinguish between values that have a real application bound and opaque provider payloads that do not.
 
 ## Storage rules
 
-- Keep identifiers bounded when the provider contract gives a stable bound or Floppy needs the bound for identity and indexes.
+- Keep identifiers bounded when the provider contract gives a stable bound or Watchmask needs the bound for identity and indexes.
 - Do not silently truncate identifiers. Reject or report an invalid identity instead.
 - Store opaque artwork URLs and data URIs in text fields when they are not indexed and are not used as outbound request destinations. Signed artwork URLs, CDN parameters, and inline placeholders can exceed Django `URLField`'s 200-character default.
 - Keep outbound request targets, such as feed URLs, integration base URLs, and webhook destinations, under an explicit URL and request-safety contract. Do not widen them as generic provider text without evidence and an egress review.
