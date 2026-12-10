@@ -4662,3 +4662,37 @@ button.tier-label:focus-visible .tier-label-edit {
     text-shadow: 0 1px 4px rgb(0 0 0 / 80%);
   }
 }
+
+/* Labelled integration buttons (Play or Resume on BingeBandit, Request, Play on
+   LootDen) sit in the icon-button row. The row sizes its children as 2.75rem
+   icons, which squeezed "Resume · 51:40" onto two lines. Keep their label on one
+   line and let the icon buttons give way instead. Kept last so it wins ties with
+   the overview and phone-hero rules above. */
+.detail-carousel-grid .detail-carousel-grid__actions > div > .mt-4 > .flex > :is(.detail-action-label, :has(.detail-action-label)) {
+  flex: none;
+  width: auto;
+}
+
+.detail-carousel-grid .detail-carousel-grid__actions > div > .mt-4 > .flex .detail-action-label.h-11 {
+  width: auto;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  /* Over a backdrop the icon row has a fixed 15.75rem for icons only. With a
+     labelled button in it, size the row to its content so the icons keep
+     their width, and let the row wrap when it runs out of room. */
+  .detail-carousel-grid .detail-carousel-grid__actions > div > .mt-4:has(.detail-action-label) {
+    flex-wrap: wrap;
+  }
+
+  .detail-carousel-grid .detail-carousel-grid__actions > div > .mt-4 > .flex:has(.detail-action-label) {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+  }
+
+  .detail-carousel-grid .detail-carousel-grid__actions > div > .mt-4 > .flex:has(.detail-action-label) > :not(.detail-action-label, :has(.detail-action-label)) {
+    flex: none;
+    width: 2.75rem;
+  }
+}

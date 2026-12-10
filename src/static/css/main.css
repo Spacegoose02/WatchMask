@@ -789,6 +789,10 @@
     width: calc(var(--spacing) * 4);
     height: calc(var(--spacing) * 4);
   }
+  .size-6 {
+    width: calc(var(--spacing) * 6);
+    height: calc(var(--spacing) * 6);
+  }
   .size-10 {
     width: calc(var(--spacing) * 10);
     height: calc(var(--spacing) * 10);
@@ -797,8 +801,15 @@
     width: calc(var(--spacing) * 11);
     height: calc(var(--spacing) * 11);
   }
+  .size-12 {
+    width: calc(var(--spacing) * 12);
+    height: calc(var(--spacing) * 12);
+  }
   .h-0 {
     height: calc(var(--spacing) * 0);
+  }
+  .h-0\.5 {
+    height: calc(var(--spacing) * 0.5);
   }
   .h-1 {
     height: calc(var(--spacing) * 1);
@@ -1956,6 +1967,12 @@
       border-color: color-mix(in oklab, var(--color-indigo-500) 50%, transparent);
     }
   }
+  .border-indigo-500\/60 {
+    border-color: color-mix(in srgb, oklch(58.5% 0.233 277.117) 60%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-indigo-500) 60%, transparent);
+    }
+  }
   .border-indigo-600 {
     border-color: var(--color-indigo-600);
   }
@@ -2020,6 +2037,12 @@
     border-color: color-mix(in srgb, oklch(63.7% 0.237 25.331) 40%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       border-color: color-mix(in oklab, var(--color-red-500) 40%, transparent);
+    }
+  }
+  .border-red-500\/60 {
+    border-color: color-mix(in srgb, oklch(63.7% 0.237 25.331) 60%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-red-500) 60%, transparent);
     }
   }
   .border-red-600\/40 {
@@ -2141,6 +2164,12 @@
   }
   .border-white {
     border-color: var(--color-white);
+  }
+  .border-white\/10 {
+    border-color: color-mix(in srgb, #fff 10%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-white) 10%, transparent);
+    }
   }
   .border-white\/30 {
     border-color: color-mix(in srgb, #fff 30%, transparent);
@@ -2589,6 +2618,12 @@
       background-color: color-mix(in oklab, var(--color-indigo-600) 20%, transparent);
     }
   }
+  .bg-indigo-600\/90 {
+    background-color: color-mix(in srgb, oklch(51.1% 0.262 276.966) 90%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-indigo-600) 90%, transparent);
+    }
+  }
   .bg-indigo-700 {
     background-color: var(--color-indigo-700);
   }
@@ -2695,6 +2730,12 @@
     background-color: color-mix(in srgb, oklch(39.6% 0.141 25.723) 20%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-red-900) 20%, transparent);
+    }
+  }
+  .bg-red-900\/30 {
+    background-color: color-mix(in srgb, oklch(39.6% 0.141 25.723) 30%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-red-900) 30%, transparent);
     }
   }
   .bg-red-900\/40 {
@@ -2816,6 +2857,12 @@
   }
   .bg-white {
     background-color: var(--color-white);
+  }
+  .bg-white\/70 {
+    background-color: color-mix(in srgb, #fff 70%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-white) 70%, transparent);
+    }
   }
   .bg-white\/\[0\.07\] {
     background-color: color-mix(in srgb, #fff 7.000000000000001%, transparent);
@@ -3792,6 +3839,13 @@
       }
     }
   }
+  .group-hover\:text-indigo-400 {
+    &:is(:where(.group):hover *) {
+      @media (hover: hover) {
+        color: var(--color-indigo-400);
+      }
+    }
+  }
   .group-hover\:opacity-100 {
     &:is(:where(.group):hover *) {
       @media (hover: hover) {
@@ -4078,6 +4132,20 @@
       }
     }
   }
+  .hover\:bg-\[\#343a40\] {
+    &:hover {
+      @media (hover: hover) {
+        background-color: #343a40;
+      }
+    }
+  }
+  .hover\:bg-\[\#454d5a\] {
+    &:hover {
+      @media (hover: hover) {
+        background-color: #454d5a;
+      }
+    }
+  }
   .hover\:bg-\[var\(--color-border\)\] {
     &:hover {
       @media (hover: hover) {
@@ -4328,6 +4396,16 @@
       }
     }
   }
+  .hover\:bg-indigo-600\/20 {
+    &:hover {
+      @media (hover: hover) {
+        background-color: color-mix(in srgb, oklch(51.1% 0.262 276.966) 20%, transparent);
+        @supports (color: color-mix(in lab, red, red)) {
+          background-color: color-mix(in oklab, var(--color-indigo-600) 20%, transparent);
+        }
+      }
+    }
+  }
   .hover\:bg-indigo-700 {
     &:hover {
       @media (hover: hover) {
@@ -4393,6 +4471,16 @@
     &:hover {
       @media (hover: hover) {
         background-color: var(--color-red-800);
+      }
+    }
+  }
+  .hover\:bg-red-900\/50 {
+    &:hover {
+      @media (hover: hover) {
+        background-color: color-mix(in srgb, oklch(39.6% 0.141 25.723) 50%, transparent);
+        @supports (color: color-mix(in lab, red, red)) {
+          background-color: color-mix(in oklab, var(--color-red-900) 50%, transparent);
+        }
       }
     }
   }
@@ -4510,6 +4598,20 @@
     &:hover {
       @media (hover: hover) {
         color: var(--color-indigo-200);
+      }
+    }
+  }
+  .hover\:text-indigo-300 {
+    &:hover {
+      @media (hover: hover) {
+        color: var(--color-indigo-300);
+      }
+    }
+  }
+  .hover\:text-indigo-400 {
+    &:hover {
+      @media (hover: hover) {
+        color: var(--color-indigo-400);
       }
     }
   }
@@ -9875,6 +9977,27 @@ button.tier-label:hover .tier-label-edit, button.tier-label:focus-visible .tier-
   .detail-carousel-grid:has(.video-channel-avatar):has(.detail-carousel-preview--overview) .detail-carousel-grid__title {
     color: white;
     text-shadow: 0 1px 4px rgb(0 0 0 / 80%);
+  }
+}
+.detail-carousel-grid .detail-carousel-grid__actions > div > .mt-4 > .flex > :is(.detail-action-label, :has(.detail-action-label)) {
+  flex: none;
+  width: auto;
+}
+.detail-carousel-grid .detail-carousel-grid__actions > div > .mt-4 > .flex .detail-action-label.h-11 {
+  width: auto;
+  white-space: nowrap;
+}
+@media (min-width: 768px) {
+  .detail-carousel-grid .detail-carousel-grid__actions > div > .mt-4:has(.detail-action-label) {
+    flex-wrap: wrap;
+  }
+  .detail-carousel-grid .detail-carousel-grid__actions > div > .mt-4 > .flex:has(.detail-action-label) {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+  }
+  .detail-carousel-grid .detail-carousel-grid__actions > div > .mt-4 > .flex:has(.detail-action-label) > :not(.detail-action-label, :has(.detail-action-label)) {
+    flex: none;
+    width: 2.75rem;
   }
 }
 @property --tw-translate-x {
