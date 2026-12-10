@@ -71,13 +71,13 @@ a trusted network; use authenticated/TLS Redis URLs for a remote service.
 ## HTTPS and deployment settings
 
 LAN HTTP remains supported. For an HTTPS-only deployment, pass these environment
-values to Floppy (a Compose `.env` alone does not pass arbitrary values through):
+values to Watchmask (a Compose `.env` alone does not pass arbitrary values through):
 
 ```text
 SESSION_COOKIE_SECURE=True
 CSRF_COOKIE_SECURE=True
-ALLOWED_HOSTS=floppy.example.com
-URLS=https://floppy.example.com
+ALLOWED_HOSTS=watchmask.example.com
+URLS=https://watchmask.example.com
 REGISTRATION=False
 USE_X_FORWARDED_HOST=False
 USE_X_FORWARDED_PORT=False

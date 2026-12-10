@@ -1,10 +1,10 @@
 # View Authentication and Public Route Exemption
 
-This guide explains how Floppy controls access to HTTP views and routes.
+This guide explains how Watchmask controls access to HTTP views and routes.
 
 ## Architecture
 
-Floppy enforces authentication for all views by default.
+Watchmask enforces authentication for all views by default.
 
 The application configures Django's core middleware in `src/config/settings.py`:
 
@@ -105,7 +105,7 @@ Previous iterations included a setting named `LOGIN_REQUIRED_EXEMPT` in `setting
 
 ## Established Public Routes
 
-The following endpoints in Floppy are intentionally public:
+The following endpoints in Watchmask are intentionally public:
 
 | Route Path / Pattern | Purpose | Exemption Mechanism |
 |---|---|---|

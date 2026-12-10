@@ -32,8 +32,8 @@ UNREACHABLE = frozenset({DNS, REFUSED, TIMEOUT})
 
 GUIDE_SECTION = "Watchmask can't reach Redis"
 GUIDE_URL = (
-    "https://github.com/dannyvfilms/Floppy/blob/latest/docs/deployment.md"
-    "#floppy-cant-reach-redis"
+    "https://github.com/Spacegoose02/WatchMask/blob/latest/docs/deployment.md"
+    "#watchmask-cant-reach-redis"
 )
 
 # Celery also accepts brokers such as RabbitMQ. A failure there is not a Redis

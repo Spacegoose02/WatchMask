@@ -1,12 +1,12 @@
 # SQLite relationship recovery
 
-Floppy checks SQLite storage and relationships before Django migrations run. Recovery must protect user data first and must leave the database in a state that SQLite can validate during migrations.
+Watchmask checks SQLite storage and relationships before Django migrations run. Recovery must protect user data first and must leave the database in a state that SQLite can validate during migrations.
 
 ## Why keep-and-start was retired
 
-A broken foreign key can be tolerated by some normal reads, but Django checks SQLite constraints when a schema migration finishes. Starting with the same invalid relationship can therefore pass Floppy's preflight and then fail inside `migrate`.
+A broken foreign key can be tolerated by some normal reads, but Django checks SQLite constraints when a schema migration finishes. Starting with the same invalid relationship can therefore pass Watchmask's preflight and then fail inside `migrate`.
 
-For that reason, a blocked relationship incident no longer offers **keep everything and start Floppy**. A legacy `accept` choice is treated as retired. Floppy changes no row and returns to recovery instead of entering another migration loop.
+For that reason, a blocked relationship incident no longer offers **keep everything and start Watchmask**. A legacy `accept` choice is treated as retired. Watchmask changes no row and returns to recovery instead of entering another migration loop.
 
 ## Repair the relationship, not every child row
 
@@ -14,21 +14,21 @@ Foreign-key failures do not all have the same ownership meaning. Recovery uses t
 
 ### Nullable references
 
-When the broken foreign key column is nullable, Floppy clears only that reference. It preserves the child row and its user-owned state.
+When the broken foreign key column is nullable, Watchmask clears only that reference. It preserves the child row and its user-owned state.
 
 For example, `Music.album` and `Music.track` are optional catalog references. If an album or track row is missing, recovery sets the invalid `album_id` or `track_id` to `NULL` instead of deleting the Music tracking row.
 
 ### Derived relationship rows
 
-Some rows exist only to connect two catalog records. `AlbumArtist` is one example. If its required album parent is gone, the relationship row has no independent user state. Floppy may remove that derived row automatically after it creates and verifies a backup.
+Some rows exist only to connect two catalog records. `AlbumArtist` is one example. If its required album parent is gone, the relationship row has no independent user state. Watchmask may remove that derived row automatically after it creates and verifies a backup.
 
 ### Required-parent user-state rows
 
-A row such as `AlbumTracker` carries user state and cannot remain valid when its required album parent is missing. Floppy does not remove that row automatically. It pauses and asks for an incident-scoped repair choice.
+A row such as `AlbumTracker` carries user state and cannot remain valid when its required album parent is missing. Watchmask does not remove that row automatically. It pauses and asks for an incident-scoped repair choice.
 
 If the operator chooses repair:
 
-1. Floppy acquires a SQLite write lock.
+1. Watchmask acquires a SQLite write lock.
 2. It verifies that the incident fingerprint still matches the live database.
 3. It creates a consistent backup and runs `PRAGMA quick_check` on that backup.
 4. It applies the least destructive repairs.
@@ -39,17 +39,17 @@ The removed live row remains available in the verified recovery backup.
 
 ## Partial safe repair
 
-A single database can contain several relationship classes at once. Floppy may first clear nullable references and remove known derived rows while preserving required-parent user-state rows.
+A single database can contain several relationship classes at once. Watchmask may first clear nullable references and remove known derived rows while preserving required-parent user-state rows.
 
-If conflicts remain, Floppy writes a new bounded incident report with a new fingerprint and approval token. A choice made for the pre-repair incident cannot apply to the new database state.
+If conflicts remain, Watchmask writes a new bounded incident report with a new fingerprint and approval token. A choice made for the pre-repair incident cannot apply to the new database state.
 
 This also matters for counts: `PRAGMA foreign_key_check` counts broken relationships, not unique rows. One Music row with both a missing album and a missing track contributes two relationship failures. The recovery page therefore describes **broken relationships** and does not claim that the displayed count is the number of rows that will be removed.
 
 ## Safety limits
 
-Automatic recovery is disabled when Floppy cannot prove the affected table layout is safe to modify. Examples include an affected trigger, a shadowed SQLite row identifier, a `WITHOUT ROWID` shape that prevents stable row targeting, or a foreign key shape that the repair planner cannot classify safely.
+Automatic recovery is disabled when Watchmask cannot prove the affected table layout is safe to modify. Examples include an affected trigger, a shadowed SQLite row identifier, a `WITHOUT ROWID` shape that prevents stable row targeting, or a foreign key shape that the repair planner cannot classify safely.
 
-In those cases Floppy changes nothing and requires a backup restore or manual repair.
+In those cases Watchmask changes nothing and requires a backup restore or manual repair.
 
 A recovery choice is also fail-closed input. The local recovery page writes a one-use decision file beside the database. Startup opens that path without blocking, refuses anything that is not a regular file, requests no-follow behavior where the operating system supports it, removes the decision after the read attempt, and accepts an action only when its fingerprint and approval token match the current incident. A named pipe, device, stale choice, or changed database state therefore cannot become an automatic repair instruction.
 

@@ -1,7 +1,7 @@
 # Local covers
 
-A provider cover is a link Floppy shows from the provider. A **local cover** is a
-picture a person chose, copied into Floppy's own data folder so it keeps working
+A provider cover is a link Watchmask shows from the provider. A **local cover** is a
+picture a person chose, copied into Watchmask's own data folder so it keeps working
 whatever happens to the site it came from.
 
 Code: `src/app/local_covers.py` (storage), `src/app/cover_views.py` (views).
@@ -60,7 +60,7 @@ cover that cannot be fetched stays a link, and a run stops trying after
   every user who has that item. The pre-existing Image URL field already behaved this way.
 - `/covers/<name>` is public, like `/image-cache/<token>`, because public lists and API
   clients show covers without a session. The name is a content hash, so it cannot be
-  guessed, and only names Floppy made are served (anything else is a 404).
+  guessed, and only names Watchmask made are served (anything else is a 404).
 
 ## Cleaning up
 

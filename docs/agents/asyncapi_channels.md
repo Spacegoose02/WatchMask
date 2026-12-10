@@ -1,6 +1,6 @@
 # AsyncAPI 3.0 Channel Architecture and Queue Contract
 
-This document specifies Floppy's asynchronous message channels, inbound webhook boundaries, Celery execution queues, and worker concurrency profiles.
+This document specifies Watchmask's asynchronous message channels, inbound webhook boundaries, Celery execution queues, and worker concurrency profiles.
 
 ---
 
@@ -11,7 +11,7 @@ This document specifies Floppy's asynchronous message channels, inbound webhook 
    - Synchronous ingest routes (such as ListenBrainz scrobbling at `/apis/listenbrainz/1/submit-listens`) execute immediately in the request-response lifecycle and do not dispatch to background Celery queues.
 
 2. **Celery Serialization Truthfulness**:
-   - Celery tasks in Floppy use `application/x-python-serialize` (pickle).
+   - Celery tasks in Watchmask use `application/x-python-serialize` (pickle).
    - AsyncAPI channel definitions document logical task parameters and metadata under `x-floppy-*` attributes rather than claiming portable JSON Schema definitions for internal Python pickle payloads.
 
 3. **Offline & Air-Gap Compatibility**:
@@ -31,7 +31,7 @@ This document specifies Floppy's asynchronous message channels, inbound webhook 
 | `webhook/seerr/global/` | `receiveSeerrGlobalWebhook` | Overseerr / Jellyseerr | `celery` | Global non-tokenized webhook notifications from Overseerr instances. |
 | `webhook/bingebandit/{token}` | `receiveBingebanditWebhook` | BingeBandit | `celery` | BingeBandit JSON webhooks: playback start/finished tracking, player events for Now Playing, and resume points on stop. |
 | `webhook/cinemask/{token}` | `receiveCinemaskWebhook` | Cinemask | `celery` | Request created and available events that refresh request status and add requests as Planning. |
-| `webhook/kodi/{token}` | `receiveKodiWebhook` | Kodi | `celery` | Playback state updates from the Floppy Kodi sync add-on. |
+| `webhook/kodi/{token}` | `receiveKodiWebhook` | Kodi | `celery` | Playback state updates from the Watchmask Kodi sync add-on. |
 | `stremio-addon/{token}/subtitles/{media_type}/{media_id}.json` | `receiveStremioSubtitlesSignal` | Stremio | `celery` | Lightweight playback start beacon emitted when subtitles are loaded. |
 | `stremio-addon/{token}/player/{media_type}/{media_id}/position=0&duration=0.json` | `receiveStremioAddonPlayer` | Stremio | `celery` | Playback position and duration on play, pause, and stop. The only resume-position source for a client that cannot emit a stop. |
 | `stremio-addon/{token}/library/{media_type}/{media_id}/action=watched.json` | `receiveStremioAddonLibrary` | Stremio | `celery` | Library change (add, remove, watched, unwatched) for one item, carrying the affected episode ids in `videoId` as one batched request. |
@@ -41,7 +41,7 @@ This document specifies Floppy's asynchronous message channels, inbound webhook 
 
 ## 3. Celery Execution Queues and Priority Matrix
 
-Floppy enforces strict separation between background jobs and interactive user requests to prevent worker head-of-line blocking.
+Watchmask enforces strict separation between background jobs and interactive user requests to prevent worker head-of-line blocking.
 
 ```
 +-------------------------------------------------------------------------+
@@ -76,7 +76,7 @@ Floppy enforces strict separation between background jobs and interactive user r
 
 ## 4. Worker Tier Concurrency Profiles
 
-Floppy provides three validated deployment profiles depending on host hardware constraints:
+Watchmask provides three validated deployment profiles depending on host hardware constraints:
 
 ```json
 {

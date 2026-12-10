@@ -2,7 +2,7 @@
 
 ## Scope and intent
 - This document enumerates every cache and cache-busting path in the codebase, including Redis caches, DB TTL guards, UI refresh logic, static asset cache busting, and service worker behavior.
-- Goal: keep Yamtrack workable in a 768 MB environment by avoiding large single-pass rebuilds and favoring incremental, per-day caches. This is still a work in progress, not a solved problem.
+- Goal: keep Watchmask workable in a 768 MB environment by avoiding large single-pass rebuilds and favoring incremental, per-day caches. This is still a work in progress, not a solved problem.
 - This document replaces issue-22 notes as the canonical caching reference.
 - Boundaries: this does not cover browser caching outside our headers, any CDN/proxy caching if added later, or third-party provider rate limits (which can look like cache issues).
 

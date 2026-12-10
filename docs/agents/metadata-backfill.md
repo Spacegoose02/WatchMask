@@ -121,7 +121,7 @@ The calendar reload integration uses adaptive batch sizing:
 
 ## For Docker Users
 
-If you're running Yamtrack in Docker and don't have terminal access:
+If you're running Watchmask in Docker and don't have terminal access:
 
 1. **Initial Backfill**: Automatically processes 5,000 items per calendar refresh
 2. **Estimated Time**:

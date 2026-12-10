@@ -1,8 +1,8 @@
-# Floppy tracking client guide
+# Watchmask tracking client guide
 
 What a third-party client (Kodi, a scrobbler, or a Nuvio client, should Nuvio
-ever ship one) needs to implement two-way tracking against Floppy, without
-reading Floppy's source.
+ever ship one) needs to implement two-way tracking against Watchmask, without
+reading Watchmask's source.
 
 The runnable half of this document is
 `src/api/tests/test_nuvio_conformance.py`. Every numbered step below has a test
@@ -29,10 +29,10 @@ to request is published rather than guessed.
 
 ### Preferred: OAuth device flow
 
-A public client should use Floppy's OAuth device flow instead of asking the
+A public client should use Watchmask's OAuth device flow instead of asking the
 user to copy a long-lived token.
 
-First introduce your app once per Floppy server and keep the returned
+First introduce your app once per Watchmask server and keep the returned
 `client_id`. The name is shown to the user, who sees it marked "Unverified".
 Limit: 10 requests a minute, name up to 60 characters. A registration that no
 one ever signed in with is deleted after a day; if the device endpoint answers
@@ -149,7 +149,7 @@ need `sync:read`. Authorization alone does not enable recording.
    newly created account obtains its first repaired baseline.
 2. Save the returned opaque `context`, `generation`, `cursors`, `snapshots`, and
    `feeds`. Use returned URLs rather than assembling or interpreting signed
-   contexts. They are relative to the Floppy origin. Continue authenticating
+   contexts. They are relative to the Watchmask origin. Continue authenticating
    every request; context is not an authentication token.
 3. Read both snapshot URLs into staging. Each response contains `results`,
    `resource`, `cursor`, `has_more`, and `after`. When `has_more` is true, pass
@@ -197,7 +197,7 @@ separate cursors for watched and progress even though the allocator is shared.
 Gaps between a resource's sequence numbers are normal.
 
 Rows include `item_id`, provider identity, episode coordinates, and absolute
-watched or progress values. `item_id` is useful within this Floppy instance;
+watched or progress values. `item_id` is useful within this Watchmask instance;
 provider IDs and episode coordinates match against the client's library.
 Progress `kind: "delete"` clears a resume position. An unwatched assertion
 does not erase play history. All origins are returned: do not assume the
@@ -242,7 +242,7 @@ Umbrella must implement this client workflow separately to benefit from it.
 
 ## 2. Initial merge
 
-Floppy merges non-conflicting state and preserves conflicting local values for
+Watchmask merges non-conflicting state and preserves conflicting local values for
 review. It never silently overwrites a user's existing library.
 
 For legacy feeds only, start from `cursor=0`. Read `oldest_sequence` and
@@ -274,7 +274,7 @@ POST /api/v1/scrobble/
 
 | Situation | Result |
 |---|---|
-| Title Floppy has never seen | Created and Completed, one watch |
+| Title Watchmask has never seen | Created and Completed, one watch |
 | Title planned or in progress | That entry becomes Completed, no second row |
 | Title already watched | Nothing changes. It is agreement, not a rewatch |
 | Same `client_event_id` again | The first result, no second mutation |
@@ -283,15 +283,15 @@ POST /api/v1/scrobble/
 An episode is marked the same way, with `season_number` and `episode_number`.
 `manual` must be a boolean (`400` otherwise) and is ignored on `start` and
 `pause`. Add `played_at` when the client knows when the user watched it;
-otherwise Floppy uses the time of the request.
+otherwise Watchmask uses the time of the request.
 
 **Unmark is not sent.** There is no call that reverses a mark without deciding
-what to do with the user's history, so a client should leave Floppy as it is
-when the user unmarks. Floppy's own unmark keeps past plays.
+what to do with the user's history, so a client should leave Watchmask as it is
+when the user unmarks. Watchmask's own unmark keeps past plays.
 
 **Do not use `PUT .../watched-state/` for this.** It records the watched
-state in Floppy's sync ledger only. It adds no library entry and does not turn
-a Planning entry into Completed, so the title would not look watched in Floppy.
+state in Watchmask's sync ledger only. It adds no library entry and does not turn
+a Planning entry into Completed, so the title would not look watched in Watchmask.
 
 ## 4. Offline retries
 
@@ -326,7 +326,7 @@ and is a server sequence, not a timestamp.
 
 Always pass `connection=<origin_key>`. Asking for changes after N is your proof
 that you applied everything through N: it records your checkpoint, and it is
-what allows Floppy to compact the log. **A client that never names itself pins
+what allows Watchmask to compact the log. **A client that never names itself pins
 the change log open forever.**
 
 Apply a page fully before pulling the next one. Never advance your own cursor
@@ -335,9 +335,9 @@ past a page you failed to apply.
 Deletes arrive as entries with `kind: "delete"`. Absence from a page is never a
 delete.
 
-### Reading Floppy state into a client
+### Reading Watchmask state into a client
 
-A client that shows Floppy's resume positions and watched flags (for example a
+A client that shows Watchmask's resume positions and watched flags (for example a
 "Continue Watching" row) needs three things from each feed row.
 
 | Field | Why a client needs it |
@@ -375,7 +375,7 @@ If your cursor falls below what the server retains, you get:
 }
 ```
 
-with status `409`. Read the current snapshot and resume from there. Floppy
+with status `409`. Read the current snapshot and resume from there. Watchmask
 returns this rather than serving the remaining tail, which would look like a
 successful catch-up while silently dropping everything in between.
 
@@ -408,27 +408,27 @@ next request.
 **Disconnecting never deletes tracking data.** Do not offer "disconnect and
 erase" as one action.
 
-## NuvioTV's Floppy tracker
+## NuvioTV's Watchmask tracker
 
-**Status: not released.** Nuvio does not officially support Floppy. This is an
+**Status: not released.** Nuvio does not officially support Watchmask. This is an
 unmerged proposal ([NuvioMedia/NuvioTV#3811](https://github.com/NuvioMedia/NuvioTV/pull/3811))
 awaiting maintainer approval ([#2935](https://github.com/NuvioMedia/NuvioTV/issues/2935))
-and device testing. Nuvio Mobile has no Floppy client.
+and device testing. Nuvio Mobile has no Watchmask client.
 
-The proposed NuvioTV tracker (Settings, Trackers, Floppy) is scrobble-only. The
+The proposed NuvioTV tracker (Settings, Trackers, Watchmask) is scrobble-only. The
 user enters their server address and the app token; NuvioTV checks it with
 `GET /api/v1/sync/connections/` and sends playback to `POST /api/v1/scrobble/`.
 
 NuvioTV only knows how far through a title it is, as a percentage, never in
 seconds. So every event carries `progress_percent` (0 to 100), and a stop also
-sends an explicit `completed` flag. Floppy multiplies the percentage by the
+sends an explicit `completed` flag. Watchmask multiplies the percentage by the
 title's length (the event's `duration_seconds` if sent, else the runtime it
 holds) to get the position, so a seek shows on the Now Playing card at the next
 event and a stop leaves a resume point. If it does not know the length, the card
 shows the percentage itself. `position_seconds`, when a client has it, always
 wins over `progress_percent`.
 
-| NuvioTV event | Sent to Floppy | Result in Floppy |
+| NuvioTV event | Sent to Watchmask | Result in Watchmask |
 |---|---|---|
 | Playback starts or pauses | `start` / `pause`, `progress_percent` | Now Playing card at that position |
 | Stop at 80% or more | `stop`, `progress_percent`, `completed: true` | Completed, one play, resume point stored |
@@ -437,7 +437,7 @@ wins over `progress_percent`.
 
 It identifies a title by `imdb`, `tmdb` or `tvdb` as strings, plus `anidb` for
 anime. An event with none of them, an episode with no season and episode number,
-or an episode numbered by TVDB order is not sent, because Floppy never matches by
+or an episode numbered by TVDB order is not sent, because Watchmask never matches by
 title.
 
 The proposed tracker does not send a manual **Mark Watched** yet. It is not
@@ -445,7 +445,7 @@ playback, so the table above does not cover it. A client that adds it sends the
 manual stop described in step 3; the exact bodies are in
 `src/api/tests/test_nuviotv_manual_mark.py`.
 
-What it does not do: send seconds (it has none), read history or lists back, or send ratings. The Nuvio and Floppy sides of those
+What it does not do: send seconds (it has none), read history or lists back, or send ratings. The Nuvio and Watchmask sides of those
 are separate changes.
 
 The exact bodies it sends are the fixtures in
@@ -458,7 +458,7 @@ SECRET=test-only scripts/test.sh api.tests.test_nuviotv_scrobble_contract
 ## Library source (reading saved titles)
 
 NuvioTV lists a provider under Sources, Library Source only if its client can
-read the user's saved titles. The server side of that already exists: Floppy's
+read the user's saved titles. The server side of that already exists: Watchmask's
 saved titles are the entries with status Planning, and a client reads them with
 the credential it was given.
 
@@ -470,7 +470,7 @@ GET /api/v1/media/tv/?status=planning
 
 The default tracking token carries `watchlist:read`, so no extra scope is
 needed. Each row's `item` has `source`, `media_id` and `media_type`; `item.ids`
-adds `imdb` and `tvdb` when Floppy has resolved them. For `source: "tmdb"`,
+adds `imdb` and `tvdb` when Watchmask has resolved them. For `source: "tmdb"`,
 `media_id` is the TMDB id. Follow `pagination.next` until it is `null`.
 
 What a client should do with what it gets:
@@ -481,7 +481,7 @@ What a client should do with what it gets:
 - Treat it as a full read. There is no change feed for saved titles (the
   `sync/changes` feed carries watched state only), so re-read the list rather
   than expecting deltas.
-- Do not merge it with Floppy custom lists or Discover rows. They are separate
+- Do not merge it with Watchmask custom lists or Discover rows. They are separate
   endpoints and separate capabilities.
 
 The read is pinned by `api.tests.test_nuvio_library_source`:
@@ -490,7 +490,7 @@ The read is pinned by `api.tests.test_nuvio_library_source`:
 SECRET=test-only scripts/test.sh api.tests.test_nuvio_library_source
 ```
 
-The NuvioTV side (binding a library provider so Floppy appears in the Library
+The NuvioTV side (binding a library provider so Watchmask appears in the Library
 Source list) is client work and is not part of this server contract.
 
 ## Errors
@@ -502,10 +502,10 @@ Source list) is client work and is not part of this server contract.
 | `404` | Unknown or unresolvable item | Record as unresolved; do not retry |
 | `409` | `idempotency_conflict` or `cursor_expired` | See steps 4 and 6 |
 
-**Known limitation.** Floppy returns `403` for both "your credential is dead"
+**Known limitation.** Watchmask returns `403` for both "your credential is dead"
 and "your credential lacks this scope", so status alone cannot tell them apart.
 DRF downgrades authentication failures to `403` unless the authenticator sends a
-challenge, and Floppy's authentication matrix asserts `403` across every
+challenge, and Watchmask's authentication matrix asserts `403` across every
 protected endpoint, so changing it is an API break that has not been made.
 
 Until it is: on a `403`, re-check the credential against a low-scope endpoint
@@ -517,7 +517,7 @@ call needed a scope the token does not carry.
 
 | Feature | Add-on is enough | Needs native client work |
 |---|---|---|
-| Browsing Floppy lists and Discover rows | Yes | No |
+| Browsing Watchmask lists and Discover rows | Yes | No |
 | Catalog metadata | Yes | No |
 | Saved-item sync | No | Yes (read: see Library source) |
 | Watched state sync | No | Yes |
@@ -528,23 +528,23 @@ The Stremio-compatible add-on covers the first two through a revocable install
 credential. Everything else needs a client that speaks this API.
 
 One direction is the exception. The add-on also declares Stremio's `player` and
-`library` resources, so a Stremio client **reports playback into Floppy** —
+`library` resources, so a Stremio client **reports playback into Watchmask** —
 positions, durations, and watched flags — with no client work at all. The table
-above describes the other direction, Floppy's state reaching a client, and that
+above describes the other direction, Watchmask's state reaching a client, and that
 is still native-client work. A Stremio client therefore writes history and
 resume positions without speaking this API, but cannot read them back.
 
 ## Compatibility matrices
 
-`server ready` means Floppy's own conformance suite passes. It is not a claim
+`server ready` means Watchmask's own conformance suite passes. It is not a claim
 about any client. A client row becomes `verified` only after that build passed
 the suite end to end.
 
 ### Nuvio TV — https://github.com/NuvioMedia/NuvioTV
 
-| Floppy revision | Client revision | Result | Date |
+| Watchmask revision | Client revision | Result | Date |
 |---|---|---|---|
-| `efbb545` | dannyvfilms/NuvioTV `13f4bb3` (unmerged fork branch, proposed upstream as NuvioTV#3811) | Scrobble only. Client code ran against a live Floppy (connection check, start, early stop, finished stop) and the JVM unit tests pass. Not `verified`: the Android build was not compiled and nothing ran on a device. | 2026-10-01 |
+| `efbb545` | dannyvfilms/NuvioTV `13f4bb3` (unmerged fork branch, proposed upstream as NuvioTV#3811) | Scrobble only. Client code ran against a live Watchmask (connection check, start, early stop, finished stop) and the JVM unit tests pass. Not `verified`: the Android build was not compiled and nothing ran on a device. | 2026-10-01 |
 
 ### Nuvio Mobile — https://github.com/NuvioMedia/NuvioMobile
 
@@ -552,7 +552,7 @@ Kotlin Multiplatform. Target the KMP implementation; the former React Native
 architecture is not the integration surface. Confirm the architecture at the
 revision you test before writing platform guidance.
 
-| Floppy revision | Client revision | Result | Date |
+| Watchmask revision | Client revision | Result | Date |
 |---|---|---|---|
 | — | — | Not yet tested | — |
 

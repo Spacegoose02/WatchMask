@@ -63,7 +63,7 @@ apply to the non-DRF integration surfaces, which authenticate differently:
 | Webhooks (Plex, Jellyfin, Emby, Kodi, ...) | per-integration shared secret | Out of scope; each owns its own check |
 | gPodder API | account credentials | Out of scope |
 
-Do not describe Floppy as fully scope-gated until those are addressed.
+Do not describe Watchmask as fully scope-gated until those are addressed.
 
 ## Vocabulary
 
@@ -94,7 +94,7 @@ Settings → Integrations → **App tokens** → *Create an app token*.
 
 The form takes a name, an optional expiry, and a permission set pre-ticked with
 the tracking preset. The secret is shown once on the redirect and never again —
-Floppy stores only the SHA-256 digest, so there is nothing to show later. The
+Watchmask stores only the SHA-256 digest, so there is nothing to show later. The
 list afterwards identifies each token by its `flp_` prefix, its permissions,
 when it was created, and when it was last used.
 

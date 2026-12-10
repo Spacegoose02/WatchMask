@@ -1,6 +1,6 @@
 # Server port implementation notes
 
-Use `src/config/server_port.py` as the single owner of Floppy's public HTTP listener setting.
+Use `src/config/server_port.py` as the single owner of Watchmask's public HTTP listener setting.
 
 ## Invariants
 

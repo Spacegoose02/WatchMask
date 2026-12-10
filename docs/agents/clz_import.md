@@ -130,7 +130,7 @@ inferred; their columns are still preserved through the custom fields. The
 import window can additionally track them with a status the user picks, and
 tag them; a status is only set when the user has no entry for the item yet.
 
-CLZ tags are kept as the user's own Floppy tags on the item (matched
+CLZ tags are kept as the user's own Watchmask tags on the item (matched
 case-insensitively) and also stay on the copy as a **Tags** field, because a
 tag belongs to the whole item while CLZ records it per copy. The `Read` flag
 is a custom field only: collecting never creates tracking.
@@ -187,5 +187,5 @@ an export written by this version still loads in an older one.
   a manual item rather than a guess at the wrong edition.
 - CLZ's own custom fields arrive as ordinary columns; there is no separate
   channel for them, and none is needed.
-- Covers: each record's cover link is copied into Floppy's data folder as a local
+- Covers: each record's cover link is copied into Watchmask's data folder as a local
   cover (see `docs/architecture/local-covers.md`). A failed download keeps the link.

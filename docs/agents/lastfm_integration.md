@@ -1,10 +1,10 @@
 # Last.fm Integration
 
-This document provides a comprehensive reference for the Last.fm scrobbling integration in Yamtrack, including the polling mechanism, scrobble processing, metadata resolution, and UI patterns.
+This document provides a comprehensive reference for the Last.fm scrobbling integration in Watchmask, including the polling mechanism, scrobble processing, metadata resolution, and UI patterns.
 
 ## Overview
 
-Last.fm integration allows users to import their listening history from Last.fm into Yamtrack. Unlike Plex webhooks (which push data), Last.fm uses a **polling-based approach** because Last.fm does not provide outgoing webhooks. The system periodically fetches new scrobbles from Last.fm's API and processes them through the same music playback pipeline used by other sources.
+Last.fm integration allows users to import their listening history from Last.fm into Watchmask. Unlike Plex webhooks (which push data), Last.fm uses a **polling-based approach** because Last.fm does not provide outgoing webhooks. The system periodically fetches new scrobbles from Last.fm's API and processes them through the same music playback pipeline used by other sources.
 
 **Key Characteristics:**
 - **Pull-based**: System polls Last.fm API for new scrobbles (no webhooks available)

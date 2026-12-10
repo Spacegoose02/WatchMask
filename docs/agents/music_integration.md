@@ -1,6 +1,6 @@
 # Music Media Type Integration
 
-This document provides a comprehensive reference for the Music media type implementation in Yamtrack, including the hierarchical data model, MusicBrainz provider integration, and UI patterns.
+This document provides a comprehensive reference for the Music media type implementation in Watchmask, including the hierarchical data model, MusicBrainz provider integration, and UI patterns.
 
 ## Overview
 

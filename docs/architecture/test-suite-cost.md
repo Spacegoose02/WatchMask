@@ -309,7 +309,7 @@ It is **intermittent** — a later identical run of `app integrations` passed
 taking "about 30 minutes, sometimes 40".
 
 This is a race in the interaction between Django's parallel runner and
-`multiprocessing.Pool`, not a Floppy bug in the ordinary sense, and fixing it
+`multiprocessing.Pool`, not a Watchmask bug in the ordinary sense, and fixing it
 properly is its own investigation. What is not acceptable is that it hangs
 silently.
 

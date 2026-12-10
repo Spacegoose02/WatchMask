@@ -1,6 +1,6 @@
 # Server and database measurements (BENCH-04)
 
-This opt-in runner reuses Floppy's `RequestPerformanceLoggingMiddleware`,
+This opt-in runner reuses Watchmask's `RequestPerformanceLoggingMiddleware`,
 `request_timing.profile_sql`, `db_diagnostics` and the
 [deterministic fixture/resource helpers](benchmark-fixtures.md). It adds no
 production imports, middleware or request-path work. No running app, browser,

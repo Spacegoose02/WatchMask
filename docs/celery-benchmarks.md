@@ -53,7 +53,7 @@ provider-ms between1 and1000. Only prefork is supported. Concurrency is fixed at
 two because the overlap barrier requires two slots. The worker consumes only
 `bench05.background` and `bench05.interactive`. The existing `investigate_performance.py` supports separate thread-pool experiments.
 This tests synthetic routing
-and queue delays; it does not reproduce Floppy's dedicated production
+and queue delays; it does not reproduce Watchmask's dedicated production
 interactive/background worker topology.
 
 ## Outputs and reproducibility

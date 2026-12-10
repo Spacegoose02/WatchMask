@@ -1,6 +1,6 @@
 # Guided installation
 
-One command installs Floppy, starts it, and hands you a URL. It asks a few
+One command installs Watchmask, starts it, and hands you a URL. It asks a few
 plain questions and never asks for a password or an API key.
 
 Open **PowerShell** on Windows 10/11 or **Terminal** on macOS/Linux and paste
@@ -22,7 +22,7 @@ Desktop setup and [Where it works](#where-it-works) for supported hosts.
 
 ## What it asks
 
-1. **How Floppy should run** - Docker (recommended) or directly on this
+1. **How Watchmask should run** - Docker (recommended) or directly on this
    computer.
 2. **Who can reach it** - other devices on your network, or only this computer.
 3. **Which port**, and **which time zone**. Both come with a detected default.
@@ -30,7 +30,7 @@ Desktop setup and [Where it works](#where-it-works) for supported hosts.
 It then lists anything it needs to install and any step needing administrator
 access, and asks before doing it. Nothing is installed without a yes.
 
-Once Floppy answers, the installer prints the address, asks you to create your
+Once Watchmask answers, the installer prints the address, asks you to create your
 account in the browser, and then asks for that username so it can make the
 account the owner. It never asks for the password.
 
@@ -57,22 +57,22 @@ Desktop is installed but stopped, it starts it.
 
 It asks the same questions as the macOS/Linux installer (network access, port,
 time zone), writes `%USERPROFILE%\floppy\docker-compose.yml` and `floppy.env`,
-starts Floppy, waits for it to answer, and then walks through owner setup and
+starts Watchmask, waits for it to answer, and then walks through owner setup and
 closing registration. Rerunning it keeps the existing configuration and only
-starts Floppy again.
+starts Watchmask again.
 
 Two differences from the macOS/Linux Docker path:
 
 - The database, backups and Redis data live in Docker volumes
   (`floppy_floppy_db`, `floppy_floppy_backups`, `floppy_redis_data`), not
   folders on `C:`. SQLite's file locking is unreliable on Windows folder mounts.
-  With Floppy stopped, this PowerShell command copies the database volume to
+  With Watchmask stopped, this PowerShell command copies the database volume to
   `floppy-db.tgz` in the current folder:
   `docker run --rm -v floppy_floppy_db:/data -v "${PWD}:/out" alpine tar czf /out/floppy-db.tgz -C /data .`
 - There is no repository checkout, so nothing needs git.
 
-Floppy runs while Docker Desktop runs. Turn on **Start Docker Desktop when you
-sign in** in Docker Desktop's settings so Floppy is back after a restart.
+Watchmask runs while Docker Desktop runs. Turn on **Start Docker Desktop when you
+sign in** in Docker Desktop's settings so Watchmask is back after a restart.
 
 ## What it creates
 
@@ -91,7 +91,7 @@ sign in** in Docker Desktop's settings so Floppy is back after a restart.
 ```
 
 Runtime data lives beside the checkout, never inside it, so updating the code
-cannot touch the database. Back up this root with Floppy stopped, or use a
+cannot touch the database. Back up this root with Watchmask stopped, or use a
 consistent database snapshot; copying a live SQLite file alone is unsafe.
 Keep an encrypted copy on another disk or machine, including the original
 signing key and external secret files. PostgreSQL needs a consistent
@@ -105,7 +105,7 @@ file dates and failure logs; a running scheduler does not prove backups succeed.
 
 Rerunning the installer is safe. It never resets the checkout, overwrites the
 configuration, changes the installation method, or adopts an installation it
-did not create. It offers to start Floppy again, or to finish owner setup if
+did not create. It offers to start Watchmask again, or to finish owner setup if
 you skipped it.
 
 ## Afterwards
@@ -128,7 +128,7 @@ and queues, then stop the workers. Pull/recreate does not drain jobs, and new
 workers discard old pickle messages without necessarily marking them failed.
 Retain import inputs and inspect partial imports before resubmitting.
 
-For upgrades, record the current image digest, stop Floppy, and make a complete
+For upgrades, record the current image digest, stop Watchmask, and make a complete
 backup first. Pin the desired image in the generated Compose file, then run
 `pull` and `up -d` with that file. Startup applies migrations automatically.
 Do not use `down -v`. Rollback requires restoring the pre-upgrade database,
@@ -204,8 +204,8 @@ not apply migrations or collect static files. A failed migration can leave
 earlier migrations applied; restoring the pre-upgrade database and old code
 is the reliable fallback, with loss of writes since that backup.
 
-Metadata API keys are entered in Floppy itself, under **Settings → Metadata**.
-Floppy works without them.
+Metadata API keys are entered in Watchmask itself, under **Settings → Metadata**.
+Watchmask works without them.
 
 ## What this does not do
 
@@ -216,7 +216,7 @@ hand, Unraid, PostgreSQL, and reverse proxies.
 
 ## If it does not finish
 
-The installer waits five minutes for Floppy to answer. On a timeout it leaves
+The installer waits five minutes for Watchmask to answer. On a timeout it leaves
 the services running and your data alone, says startup may still be in
 progress, and prints bounded diagnostics. Run it again to resume, or run the
 built-in check:

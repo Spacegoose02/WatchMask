@@ -1,6 +1,6 @@
 # Plex and Trakt match corrections
 
-This feature keeps provider identities separate from the Floppy item they were
+This feature keeps provider identities separate from the Watchmask item they were
 matched to. Automatic title resolution accepts a result only when its
 normalized title is unique, and an available year agrees; provider IDs remain
 authoritative unless a saved correction or contradictory identity evidence
@@ -41,7 +41,7 @@ re-upload a file import to resolve it through the normal import path.
 
 ## Upgrade guidance
 
-Deploy the migrations on the current Floppy migration graph, including
+Deploy the migrations on the current Watchmask migration graph, including
 `0045_external_references` and its generated follow-up migration. Run the
 normal SQLite/PostgreSQL migration checks and `check_migration_hygiene
 --strict`. Existing Plex watchlist rows retain their behavior with an empty

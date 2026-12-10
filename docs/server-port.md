@@ -1,6 +1,6 @@
 # Server port configuration
 
-Floppy listens on TCP port `8000` by default. Change the internal listener only when another process in the same network namespace already owns that port.
+Watchmask listens on TCP port `8000` by default. Change the internal listener only when another process in the same network namespace already owns that port.
 
 A normal Docker host-port change does **not** need this setting.
 
@@ -8,16 +8,16 @@ A normal Docker host-port change does **not** need this setting.
 
 ### Change only the host port
 
-Keep Floppy on its default internal listener and change the Docker mapping:
+Keep Watchmask on its default internal listener and change the Docker mapping:
 
 ```yaml
 ports:
   - "9000:8000"
 ```
 
-Floppy still listens on `8000` inside its container. Open `http://HOST:9000`.
+Watchmask still listens on `8000` inside its container. Open `http://HOST:9000`.
 
-### Change Floppy's internal listener
+### Change Watchmask's internal listener
 
 Set `FLOPPY_PORT` and publish the same internal port:
 
@@ -28,23 +28,23 @@ ports:
   - "9000:9000"
 ```
 
-Use this form when port `8000` is already in use inside Floppy's network namespace.
+Use this form when port `8000` is already in use inside Watchmask's network namespace.
 
 ### Share another container's network namespace
 
-If Floppy uses a configuration such as:
+If Watchmask uses a configuration such as:
 
 ```yaml
 network_mode: "service:gluetun"
 ```
 
-Floppy and that service use one network namespace. Two processes in that namespace cannot listen on the same address and TCP port.
+Watchmask and that service use one network namespace. Two processes in that namespace cannot listen on the same address and TCP port.
 
-Select an unused `FLOPPY_PORT`, for example `9000`. Publish that port on the service that owns the namespace. Do not add a separate `ports` mapping to Floppy in this mode.
+Select an unused `FLOPPY_PORT`, for example `9000`. Publish that port on the service that owns the namespace. Do not add a separate `ports` mapping to Watchmask in this mode.
 
 ## Configuration priority
 
-Floppy resolves the public listener in this order:
+Watchmask resolves the public listener in this order:
 
 1. `FLOPPY_PORT`
 2. the saved instance value
@@ -137,9 +137,9 @@ A superuser sees the full control in the same location. The administrator view a
 - environment override ownership and repair guidance;
 - save and reset controls.
 
-Advanced remains one Settings destination. Floppy does not add a separate Server settings page for this one instance control.
+Advanced remains one Settings destination. Watchmask does not add a separate Server settings page for this one instance control.
 
-Saving a different port does not restart Floppy. The administrator panel reports the restart requirement and tells container users to update the published target before restart when the internal listener changes.
+Saving a different port does not restart Watchmask. The administrator panel reports the restart requirement and tells container users to update the published target before restart when the internal listener changes.
 
 When `FLOPPY_PORT` is active, the administrator panel shows that environment ownership in text and disables the conflicting save control. An administrator can still remove a stale or malformed saved fallback.
 
@@ -157,7 +157,7 @@ When `FLOPPY_DATA_DIR` is not set, the application data directory is used.
 
 Writes use a temporary file in the same directory and an atomic replace. The saved file uses private POSIX permissions when the platform supports them. The save path does not require POSIX-only file APIs, so a future Windows-compatible packaged launcher can use the same configuration model. Reads reject non-regular files and use no-follow semantics where the platform provides them.
 
-A malformed saved file fails closed when it is the active source. If a valid `FLOPPY_PORT` is present, Floppy can continue to use that environment value while the administrator panel reports the bad saved fallback for repair or reset.
+A malformed saved file fails closed when it is the active source. If a valid `FLOPPY_PORT` is present, Watchmask can continue to use that environment value while the administrator panel reports the bad saved fallback for repair or reset.
 
 ## Container startup and health
 
@@ -165,18 +165,18 @@ The packaged container resolves the listener once at startup. It then:
 
 1. renders the IPv4 and IPv6 Nginx listener configuration from the checked-in template;
 2. writes the validated running port to `/run/floppy/server-port`;
-3. passes that same validated port to the normal Floppy entrypoint;
-4. starts the normal Floppy services when startup checks pass.
+3. passes that same validated port to the normal Watchmask entrypoint;
+4. starts the normal Watchmask services when startup checks pass.
 
 The container health check reads `/run/floppy/server-port`. It does not import Django or parse persistent configuration on every health probe.
 
 `EXPOSE 8000` remains in the image as default image metadata. It is not the runtime source of truth and it cannot represent a dynamic port.
 
-Floppy's private Gunicorn hop on `127.0.0.1:8001` is not part of this setting. It remains internal.
+Watchmask's private Gunicorn hop on `127.0.0.1:8001` is not part of this setting. It remains internal.
 
 ## SQLite recovery
 
-SQLite integrity checks run before Django, Nginx, and the other normal services start. If Floppy pauses for a database recovery decision, the small recovery server uses the same validated public listener selected for that startup.
+SQLite integrity checks run before Django, Nginx, and the other normal services start. If Watchmask pauses for a database recovery decision, the small recovery server uses the same validated public listener selected for that startup.
 
 For example, if the instance is configured for port `9000`, the recovery page also binds to `9000`. It does not fall back to `8000`.
 
@@ -190,9 +190,9 @@ The recovery path has no Django, Redis, database-service, or internet dependency
 
 An explicit `FLOPPY_URL` remains authoritative for the MCP server.
 
-A standalone MCP installation still requires `FLOPPY_URL` because it does not know where the Floppy instance is hosted.
+A standalone MCP installation still requires `FLOPPY_URL` because it does not know where the Watchmask instance is hosted.
 
-The MCP server bundled in the Floppy container has one additional fallback. If `FLOPPY_URL` is not set, it can read `/run/floppy/server-port` and connect to the local packaged instance. This keeps `docker exec` workflows aligned with a non-default listener without adding another port setting.
+The MCP server bundled in the Watchmask container has one additional fallback. If `FLOPPY_URL` is not set, it can read `/run/floppy/server-port` and connect to the local packaged instance. This keeps `docker exec` workflows aligned with a non-default listener without adding another port setting.
 
 ## Performance
 
@@ -227,11 +227,11 @@ The application remains usable without internet access. Port resolution never co
 
 Only a superuser can change the saved listener from the web interface. A host administrator can also use `FLOPPY_PORT` or the CLI.
 
-### Floppy still opens on the old port after saving
+### Watchmask still opens on the old port after saving
 
-Restart the Floppy process or container. Saving the value does not restart the service.
+Restart the Watchmask process or container. Saving the value does not restart the service.
 
-If Docker publishes Floppy's internal port, update the target side of the mapping before restart. For example, an internal listener of `9000` needs a mapping such as `9000:9000` unless you intentionally use a different host port.
+If Docker publishes Watchmask's internal port, update the target side of the mapping before restart. For example, an internal listener of `9000` needs a mapping such as `9000:9000` unless you intentionally use a different host port.
 
 ### The UI will not let me save
 
@@ -239,9 +239,9 @@ Check whether `FLOPPY_PORT` is set. Environment configuration is authoritative b
 
 ### Docker says the host port is already allocated
 
-This is a host publishing conflict. Change the left side of the mapping, for example `9000:8000`. You do not need to change Floppy's listener unless the collision exists inside the same network namespace.
+This is a host publishing conflict. Change the left side of the mapping, for example `9000:8000`. You do not need to change Watchmask's listener unless the collision exists inside the same network namespace.
 
-### Floppy cannot start because port 8000 is already used in a shared namespace
+### Watchmask cannot start because port 8000 is already used in a shared namespace
 
 Set an unused `FLOPPY_PORT`, update the namespace owner's published port, and restart the shared services. If SQLite recovery pauses that startup, open the recovery page on the same selected port.
 
@@ -253,7 +253,7 @@ Use **Settings → Advanced → Server port → Reset saved value** as a superus
 python -m config.server_port --reset
 ```
 
-Then restart Floppy.
+Then restart Watchmask.
 
 ## Related work
 

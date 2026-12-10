@@ -14,7 +14,7 @@ services:
       - TZ=Europe/Berlin
       # Required. Put SECRET=<a long random string> in a .env file beside this one.
       # Already running from an older copy of this file? It shipped
-      # SECRET=longstring. Keep that value, or Floppy can no longer read your
+      # SECRET=longstring. Keep that value, or Watchmask can no longer read your
       # saved integration credentials, then rotate it deliberately later.
       - SECRET=${SECRET:?Set SECRET in .env. Upgrading from an older copy of this file? Its key was longstring - see the comment above SECRET}
       - REDIS_URL=redis://redis:6379
@@ -25,7 +25,7 @@ services:
       # Keep DEBUG off in production: the debug toolbar slows every request
       # and disables Django's cached template loader.
       - DEBUG=False
-      # Floppy listens on 8000 by default. To change the internal listener,
+      # Watchmask listens on 8000 by default. To change the internal listener,
       # set FLOPPY_PORT and change the published mapping to the same port.
       # Example:
       # - FLOPPY_PORT=9000
@@ -51,10 +51,10 @@ services:
     # Persist to disk so a restart doesn't drop the cache wholesale (#386), but
     # with a memory ceiling: Redis defaults to unlimited growth plus
     # noeviction, which on a small host ends as an OOM rather than an eviction
-    # (#521). volatile-lru only evicts keys with a TTL, so Floppy's cache is
+    # (#521). volatile-lru only evicts keys with a TTL, so Watchmask's cache is
     # reclaimable while the Celery queues (which have none) are not. `--save ""`
     # drops RDB snapshots, since the AOF already covers persistence.
-    # Floppy applies equivalent limits at runtime if this is left off.
+    # Watchmask applies equivalent limits at runtime if this is left off.
     command: redis-server --appendonly yes --save "" --maxmemory 256mb --maxmemory-policy volatile-lru
     volumes:
       - redis_data:/data
