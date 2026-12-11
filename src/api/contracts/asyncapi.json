@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "description": "Verified inbound message channels and Celery queue ownership for a Watchmask instance. Scope is deliberately narrow: polling importers, Apprise notification destinations, and shared base classes are not channels and are excluded.",
     "contact": {
-      "url": "https://github.com/dannyvfilms/Floppy/issues"
+      "url": "https://github.com/Spacegoose02/WatchMask/issues"
     },
     "license": {
       "name": "AGPL-3.0",

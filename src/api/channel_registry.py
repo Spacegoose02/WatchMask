@@ -276,7 +276,7 @@ def render_asyncapi() -> str:
                 "importers, Apprise notification destinations, and shared base "
                 "classes are not channels and are excluded."
             ),
-            "contact": {"url": "https://github.com/dannyvfilms/Floppy/issues"},
+            "contact": {"url": "https://github.com/Spacegoose02/WatchMask/issues"},
             "license": {
                 "name": "AGPL-3.0",
                 "url": "https://www.gnu.org/licenses/agpl-3.0.html",

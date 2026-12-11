@@ -479,7 +479,7 @@ class RecoveryPageTests(SimpleTestCase):
                 page = recovery.render_page(candidate, interactive=True)
                 self.assertIn("github.com/Spacegoose02/WatchMask/issues", page)
                 self.assertIn("WatchMask/blob/latest/docs/deployment.md", page)
-                self.assertIn("discord.gg/uFgha7Kb6n", page)
+                self.assertNotIn("discord.gg", page)
 
     def test_a_cross_site_form_cannot_make_the_choice(self):
         with tempfile.TemporaryDirectory() as tmp_dir:

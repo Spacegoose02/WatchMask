@@ -26,7 +26,7 @@ RELEASE_BODY = """<img width="1672" alt="Recap" src="https://example.com/a.png" 
 def _release(tag, body=RELEASE_BODY, **extra):
     return {
         "tag_name": tag,
-        "html_url": f"https://github.com/dannyvfilms/Floppy/releases/tag/{tag}",
+        "html_url": f"https://github.com/Spacegoose02/WatchMask/releases/tag/{tag}",
         "published_at": "2026-10-09T02:43:59Z",
         "body": body,
         "draft": False,
@@ -79,6 +79,26 @@ class ParseHighlightsTests(SimpleTestCase):
         self.assertEqual(
             release_notes.parse_highlights(body),
             [{"title": "", "text": "Plain bullet with no lead"}],
+        )
+
+
+    def test_watchmask_sections_are_read_without_a_changes_section(self):
+        body = (
+            "## v26.11.10\n\n### New\n\n"
+            "- **BingeBandit lists**: turn on list sync and the watchlist\n"
+            "  gets a private list.\n\n"
+            "### Fixes\n\n- Plain fix\n\n"
+            "### Upgrade notes\n\n- Runs two migrations.\n"
+        )
+        self.assertEqual(
+            release_notes.parse_highlights(body),
+            [
+                {
+                    "title": "BingeBandit lists",
+                    "text": "turn on list sync and the watchlist gets a private list.",
+                },
+                {"title": "", "text": "Plain fix"},
+            ],
         )
 
 
@@ -144,13 +164,13 @@ class WhatsNewViewTests(TestCase):
         return [
             {
                 "tag": "v26.10.8",
-                "url": "https://github.com/dannyvfilms/Floppy/releases/tag/v26.10.8",
+                "url": "https://github.com/Spacegoose02/WatchMask/releases/tag/v26.10.8",
                 "published": "2026-10-09",
                 "highlights": [{"title": "Tiers", "text": "Sort lists."}],
             },
             {
                 "tag": "v26.10.1",
-                "url": "https://github.com/dannyvfilms/Floppy/releases/tag/v26.10.1",
+                "url": "https://github.com/Spacegoose02/WatchMask/releases/tag/v26.10.1",
                 "published": "2026-10-02",
                 "highlights": [],
             },

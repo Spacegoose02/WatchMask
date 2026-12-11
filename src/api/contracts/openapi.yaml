@@ -6,7 +6,7 @@ info:
     information, and ListenBrainz-compatible authentication. The full diagnostic API
     schema remains available at /api/schema/.
   contact:
-    url: https://github.com/dannyvfilms/Floppy/issues
+    url: https://github.com/Spacegoose02/WatchMask/issues
   license:
     name: AGPL-3.0
     url: https://www.gnu.org/licenses/agpl-3.0.html

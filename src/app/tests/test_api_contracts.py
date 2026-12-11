@@ -297,7 +297,7 @@ class OpenAPIArtifactTests(SimpleTestCase):
                 "DESCRIPTION": "A self-hosted media tracker.",
                 "VERSION": "1.0.0",
                 "CONTACT": {
-                    "url": "https://github.com/dannyvfilms/Floppy/issues",
+                    "url": "https://github.com/Spacegoose02/WatchMask/issues",
                 },
                 "LICENSE": {
                     "name": "AGPL-3.0",
