@@ -4,6 +4,31 @@ Releases are tagged with date-based versions (`vYY.M.D`). Each tag builds and
 publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
 `:release`.
 
+## v26.12.11
+
+### New
+
+- The About page's release notes come from Watchmask's own GitHub releases.
+- README screenshots retaken, with new BingeBandit and sign-in shots, and the
+  Watchmask logo, icon and hero replace the old Floppy images.
+- The docs are rewritten for Watchmask.
+
+### Fixes
+
+- Play, Resume and Request buttons on detail pages keep their labels on one
+  line instead of being squeezed into icon-sized boxes; the row wraps when
+  short of room.
+- The stylesheet build now includes styles Watchmask pages already used,
+  including the Resume progress bar, button borders and the Continue Watching
+  play circle.
+- Help, docs and bug-report links on the About, Import, Advanced, error and
+  SQLite recovery pages point at Watchmask instead of Floppy, and so do the
+  API contact links. The Floppy Discord link is gone.
+
+### Upgrade notes
+
+- No migrations and no dependency changes. A plain image pull is enough.
+
 ## v26.12.9
 
 ### Breaking change: API token
