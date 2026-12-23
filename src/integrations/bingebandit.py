@@ -151,8 +151,45 @@ class BingeBanditClient:
         return self._get(f"/playlists/{int(playlist_id)}").json().get("items") or []
 
     def mark_watched(self, item_id, watched=True):
-        """Mark a movie, or every episode of a show, watched on the server."""
-        self._send("POST" if watched else "DELETE", f"/items/{int(item_id)}/watched")
+        """Mark a movie, show, season or episode watched (or unwatched).
+
+        A show or season marks every episode under it.
+        """
+        action = "watched" if watched else "unwatched"
+        self._send("POST", f"/items/{int(item_id)}/{action}")
+
+    def get_children(self, item_id):
+        """Return a show's seasons or a season's episodes."""
+        return self._get(f"/items/{int(item_id)}").json().get("children") or []
+
+    def find_episode(self, show_id, season_number, episode_number=None):
+        """Return the server's id for a season, or an episode, of a show.
+
+        None when the server doesn't have it.
+        """
+        children = self.get_children(show_id)
+        season_id = None
+        for child in children:
+            if child.get("seasonNumber") != season_number:
+                continue
+            if child.get("kind") == "season":
+                season_id = child.get("id")
+            elif (
+                child.get("kind") == "episode"
+                and episode_number is not None
+                and child.get("episodeNumber") == episode_number
+            ):
+                # Shows without season folders list episodes directly.
+                return child.get("id")
+        if season_id is None or episode_number is None:
+            return season_id
+        for child in self.get_children(season_id):
+            if (
+                child.get("kind") == "episode"
+                and child.get("episodeNumber") == episode_number
+            ):
+                return child.get("id")
+        return None
 
     def request_title(self, kind, tmdb_id, title, year=None, poster="", overview=""):
         """Ask the server's admin to add a movie or show. Returns the request."""
@@ -206,6 +243,21 @@ def sync_library(account):
             key = (MEDIA_TYPE_BY_KIND[item["kind"]], str(item["tmdbId"]))
             item_ids.setdefault(key, int(item["id"]))
             library_rows.setdefault((*key, library_name), int(item["id"]))
+
+    if not library_rows:
+        had = BingeBanditLibraryItem.objects.filter(user=account.user).count()
+        if had:
+            # A server that is starting up, rescanning or has lost its media
+            # mount answers with no titles. Replacing the index with that
+            # would remove every Play button and un-collect every title until
+            # the next good sync, so keep what we have.
+            logger.warning(
+                "BingeBandit returned no titles for %s (had %s); keeping the "
+                "previous library index",
+                account.user.username,
+                had,
+            )
+            return had
 
     with transaction.atomic():
         BingeBanditLibraryItem.objects.filter(user=account.user).delete()
@@ -449,15 +501,32 @@ def verify_signature(secret, body, header):
     return hmac.compare_digest(expected, header.removeprefix("sha256="))
 
 
-def push_watched(user, media_type, tmdb_id):
-    """Mark a title watched on the user's BingeBandit server, if it's there."""
+def push_watched(
+    user,
+    media_type,
+    tmdb_id,
+    season_number=None,
+    episode_number=None,
+    watched=True,
+):
+    """Mark a title watched (or unwatched) on the user's BingeBandit server.
+
+    With ``season_number`` (and ``episode_number``) the show's season or
+    episode is marked instead of the whole show. Returns False when the title
+    isn't on the server.
+    """
     account = getattr(user, "bingebandit_account", None)
     if not account or not account.push_watched:
         return False
     item_id = library_item_ids(user).get((media_type, str(tmdb_id)))
     if not item_id:
         return False
-    client_for(account).mark_watched(item_id)
+    client = client_for(account)
+    if season_number is not None:
+        item_id = client.find_episode(item_id, season_number, episode_number)
+        if not item_id:
+            return False
+    client.mark_watched(item_id, watched=watched)
     return True
 
 
