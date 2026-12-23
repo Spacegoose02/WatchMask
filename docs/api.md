@@ -64,6 +64,28 @@ keep their old `floppy` spelling so existing setups keep working. Source
 installs, other transports and the list of tools are in the
 [MCP server README](../mcp_server/README.md).
 
+### Connect Claude on the web, desktop or phone
+
+The container also serves the MCP server at `/mcp` on the same address as the
+web UI, so Claude can use Watchmask as a custom connector without Docker
+access. Claude connects from Anthropic's servers, so your Watchmask must be
+reachable from the internet over HTTPS, for example through your reverse
+proxy or a tunnel.
+
+1. Create an app token for Claude. Tick the permissions you want it to have.
+   Add **requests:write** if Claude may request movies and shows on
+   BingeBandit or Cinemask.
+2. In Claude, open **Settings → Connectors → Add custom connector**.
+3. Enter `https://watchmask.example.com/mcp` as the URL.
+4. Choose **API key** and enter the app token. If the dialog doesn't offer
+   **API key**, choose **No sign-in** and add a request header named
+   `Authorization` with the value `Bearer <token>`.
+
+The connector then works in Claude on the web, the desktop app and the
+phone apps. Every call is made with that token's permissions, and revoking
+the token disconnects Claude. Requests without a token get `401`. Set
+`FLOPPY_MCP_HTTP=false` to turn `/mcp` off.
+
 ## Other client guides
 
 - [FlexGet and download tools](integrations/flexget.md): read lists and report

@@ -374,6 +374,12 @@ export FLOPPY_CELERY_QUEUES="${FLOPPY_CELERY_QUEUES:-celery}"
 export FLOPPY_CELERY_ROLE="${FLOPPY_CELERY_ROLE:-background}"
 export FLOPPY_START_INTERACTIVE_WORKER="${FLOPPY_START_INTERACTIVE_WORKER:-true}"
 export FLOPPY_START_DISCOVER_WORKER="${FLOPPY_START_DISCOVER_WORKER:-true}"
+# supervisord's autostart takes only true/false; accept the spellings people use.
+case "${FLOPPY_MCP_HTTP:-true}" in
+    [Ff]alse|FALSE|0|[Nn]o|[Oo]ff) FLOPPY_MCP_HTTP=false ;;
+    *) FLOPPY_MCP_HTTP=true ;;
+esac
+export FLOPPY_MCP_HTTP
 
 # Record what this boot decided. A later `docker exec ... floppy_preflight`
 # does not inherit the exports above, so without this it would re-probe the
