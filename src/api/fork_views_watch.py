@@ -3,8 +3,10 @@
 # buttons on a detail page so an AI assistant (see mcp_server/) can answer
 # "can I watch this now?" and ask for a missing title. URL wiring lives in
 # fork_urls.py.
+import logging
 from http import HTTPStatus as HTTP  # noqa: N814
 
+import requests
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import views as drf_views
 from rest_framework.response import Response
@@ -15,6 +17,8 @@ from integrations.models import (
     BingeBanditResumePoint,
     CinemaskRequest,
 )
+
+logger = logging.getLogger(__name__)
 
 _NOT_CONNECTED = {
     "bingebandit": "BingeBandit isn't connected. Connect it under Settings → Import Data.",
@@ -76,6 +80,21 @@ def _target(data):
     if media_type not in bingebandit.KIND_BY_MEDIA_TYPE or not tmdb_id.isdigit():
         return None
     return media_type, tmdb_id
+
+
+def _refused(service, exc):
+    """Return a 502 with the server's reason, without connection internals.
+
+    The client's own messages (a revoked key, a title already on the server,
+    Cinemask's reason) are written for people. A network failure's text can
+    name internal addresses, so only the log gets it.
+    """
+    if isinstance(exc.__cause__, requests.RequestException):
+        logger.warning("%s request failed: %s", service, exc)
+        detail = f"Could not reach {service}. Check that it is running."
+    else:
+        detail = exc.args[0] if exc.args else f"{service} refused the request."
+    return Response({"detail": detail}, status=HTTP.BAD_GATEWAY)
 
 
 def _bad_target():
@@ -258,7 +277,7 @@ class BingeBanditRequestView(drf_views.APIView):
         try:
             bingebandit.request_title(account, media_type, tmdb_id)
         except bingebandit.BingeBanditError as exc:
-            return Response({"detail": str(exc)}, status=HTTP.BAD_GATEWAY)
+            return _refused("BingeBandit", exc)
         return Response(
             {"requested": True, "media_type": media_type, "tmdb_id": tmdb_id},
             status=HTTP.CREATED,
@@ -340,7 +359,7 @@ class CinemaskRequestsView(drf_views.APIView):
         try:
             row = cinemask.send_request(account, *target)
         except cinemask.CinemaskError as exc:
-            return Response({"detail": str(exc)}, status=HTTP.BAD_GATEWAY)
+            return _refused("Cinemask", exc)
         if row is None:
             return Response(
                 {"detail": "Cinemask accepted the request but didn't return it."},

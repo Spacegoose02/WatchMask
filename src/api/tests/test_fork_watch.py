@@ -3,6 +3,8 @@
 from http import HTTPStatus as HTTP  # noqa: N814
 from unittest.mock import patch
 
+import requests
+
 from integrations import bingebandit, cinemask
 from integrations.imports import helpers
 from integrations.models import (
@@ -175,6 +177,22 @@ class BingeBanditRequestTests(_Base):
         )
         self.assertEqual(response.status_code, HTTP.BAD_GATEWAY)
         self.assertEqual(response.json()["detail"], "Requests are off.")
+
+    @patch(
+        "integrations.bingebandit.send_to_self_hosted",
+        side_effect=requests.ConnectionError("http://10.0.0.5:8484 refused"),
+    )
+    def test_unreachable_server_hides_its_address(self, _send):
+        self.connect_bingebandit()
+        response = self.client.post(
+            "/api/v1/bingebandit/requests/",
+            {"media_type": "movie", "tmdb_id": "701"},
+            format="json",
+            **self.auth_headers,
+        )
+        self.assertEqual(response.status_code, HTTP.BAD_GATEWAY)
+        self.assertNotIn("10.0.0.5", response.json()["detail"])
+        self.assertIn("Could not reach BingeBandit", response.json()["detail"])
 
     def test_needs_requests_write(self):
         self.connect_bingebandit()
