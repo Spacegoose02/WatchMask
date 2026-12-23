@@ -91,7 +91,7 @@ watched or not.
 | Option | Effect |
 |---|---|
 | Mark everything on the server as collected | Titles on the server are added to your Collection and removed when they leave the server. New titles are matched on TMDB, up to 500 per sync. |
-| Mark titles watched on BingeBandit when I complete them here | Completing a movie or show in Watchmask marks it watched on BingeBandit too. |
+| Mark titles watched on BingeBandit when I complete them here | Watching an episode, or completing a movie, season or show, in Watchmask marks it watched on BingeBandit too. Deleting an episode's last play, or moving a movie out of Completed, marks it unwatched there. Shows are never unmarked, because a show leaves Completed on its own when a new episode airs. |
 | Copy my BingeBandit watchlist and playlists into lists here | Your watchlist and each playlist become a private Watchmask list, checked every 15 minutes. See below. |
 
 ### List sync
@@ -125,6 +125,10 @@ More: [single sign-on](../deployment.md#single-sign-on-and-sign-in-with-bingeban
 
 - **Webhook returns 400 and says the format is wrong:** set the webhook's
   format to BingeBandit JSON.
+- **Play buttons stay after a library was emptied:** Watchmask ignores a sync
+  that finds no titles at all, so a server that is rescanning or lost its media
+  mount doesn't remove every Play button. Disconnect and reconnect to clear the
+  index on purpose.
 - **No Play buttons:** wait for the first library index (on connect, then
   every 6 hours). Only movies and shows with a TMDB id can be matched.
 - **Plays from other people show up:** add your username on the card or
