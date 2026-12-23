@@ -4,10 +4,11 @@ Releases are tagged with date-based versions (`vYY.M.D`). Each tag builds and
 publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
 `:release`.
 
-## v26.12.23
+## v26.12.24
 
-v26.12.11 was never published: its release build failed on two flaky test
-setup steps. Its changes ship here.
+v26.12.11 and v26.12.23 have no images: v26.12.11's release build failed on
+two flaky test setup steps, and v26.12.23's image push to the registry timed
+out. Their changes ship here, with AI assistant access added.
 
 ### New
 
@@ -15,6 +16,18 @@ setup steps. Its changes ship here.
 - README screenshots retaken, with new BingeBandit and sign-in shots, and the
   Watchmask logo, icon and hero replace the old Floppy images.
 - The docs are rewritten for Watchmask.
+- AI assistants can use BingeBandit and Cinemask. Four new MCP tools,
+  `get_watch_options`, `get_continue_watching`, `list_requests` and
+  `request_title`, check whether a title is on your server, list where you
+  left off with resume links, and request missing titles. Requests need an app
+  token with the new **`requests:write`** scope.
+- The container serves the MCP server over HTTP at `/mcp`, so Claude on the
+  web, desktop or phone can connect to Watchmask as a custom connector without
+  Docker access. Each request must carry its own app token. Set
+  `FLOPPY_MCP_HTTP=false` to turn it off. See [the API docs](docs/api.md).
+- New API endpoints back these tools: `/api/v1/bingebandit/titles/…`,
+  `/api/v1/bingebandit/continue-watching/`, `/api/v1/bingebandit/requests/`
+  and `/api/v1/cinemask/requests/`.
 
 ### Fixes
 
