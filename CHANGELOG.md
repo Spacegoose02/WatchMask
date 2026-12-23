@@ -4,7 +4,10 @@ Releases are tagged with date-based versions (`vYY.M.D`). Each tag builds and
 publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
 `:release`.
 
-## v26.12.11
+## v26.12.23
+
+v26.12.11 was never published: its release build failed on two flaky test
+setup steps. Its changes ship here.
 
 ### New
 
@@ -24,6 +27,13 @@ publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
 - Help, docs and bug-report links on the About, Import, Advanced, error and
   SQLite recovery pages point at Watchmask instead of Floppy, and so do the
   API contact links. The Floppy Discord link is gone.
+- Watching a single episode, or completing a season, marks it watched on
+  BingeBandit when **Mark titles watched on BingeBandit** is on. Before, only
+  a completed movie or whole show was sent. Deleting an episode's last play,
+  or moving a movie out of Completed, marks it unwatched there.
+- A BingeBandit library sync that finds no titles at all, for example while
+  the server is rescanning, keeps the previous index. It used to remove every
+  Play button and take every title out of the Collection.
 
 ### Upgrade notes
 
