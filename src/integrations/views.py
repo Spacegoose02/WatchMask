@@ -893,25 +893,19 @@ def bingebandit_settings(request):
 def bingebandit_request(request, media_type, tmdb_id):
     """Ask the BingeBandit server to add a movie or show that isn't on it."""
     account = getattr(request.user, "bingebandit_account", None)
-    kind = bingebandit_api.KIND_BY_MEDIA_TYPE.get(media_type)
-    if not account or not kind or not tmdb_id.isdigit():
+    if (
+        not account
+        or media_type not in bingebandit_api.KIND_BY_MEDIA_TYPE
+        or not tmdb_id.isdigit()
+    ):
         return HttpResponse("", status=404)
-    item = Item.objects.filter(
-        source=Sources.TMDB.value,
-        media_type=media_type,
-        media_id=tmdb_id,
-    ).first()
-    title = request.POST.get("title") or (item.title if item else "")
-    year = request.POST.get("year") or ""
-    if not year and item and item.release_datetime:
-        year = item.release_datetime.year
     try:
-        bingebandit_api.client_for(account).request_title(
-            kind,
+        bingebandit_api.request_title(
+            account,
+            media_type,
             tmdb_id,
-            title,
-            year=int(year) if str(year).isdigit() else 0,
-            poster=item.image if item else "",
+            title=request.POST.get("title", ""),
+            year=request.POST.get("year", ""),
         )
     except bingebandit_api.BingeBanditError as exc:
         return render(
@@ -4238,16 +4232,9 @@ def cinemask_request(request):
     media_type, tmdb_id = target
 
     try:
-        row = cinemask.CinemaskClient.for_account(account).create_request(
-            media_type,
-            tmdb_id,
-        )
+        cinemask.send_request(account, media_type, tmdb_id)
     except cinemask.CinemaskError as exc:
         return _cinemask_button(request, media_type, tmdb_id, error=str(exc))
-
-    cinemask.save_request(request.user, row)
-    if account.add_to_tracking:
-        cinemask.add_to_tracking(request.user, media_type, tmdb_id)
     return _cinemask_button(request, media_type, tmdb_id)
 
 

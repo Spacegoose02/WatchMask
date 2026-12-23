@@ -27,6 +27,7 @@ SCOPE_DESCRIPTIONS = {
     "watchlist:write": "Change saved items, watched state, tags, and history.",
     "catalog:read": "Read Discover rows, the home surface, search, and the calendar.",
     "catalog:write": "Refresh Discover and the calendar, and hide Discover items.",
+    "requests:write": "Ask your BingeBandit or Cinemask server to add a movie or show.",
     "metadata:read": "Read provider preferences and item metadata.",
     "metadata:write": "Change item metadata, artwork, and provider preferences.",
     "lists:read": "Read lists, list items, collaborators, and list activity.",
@@ -144,6 +145,13 @@ VIEW_SCOPES: dict[str, dict[str, str]] = {
         "DELETE": "progress:write",
     },
     "api.fork_views_playback.NowPlayingView": {"GET": "progress:read"},
+    "api.fork_views_watch.BingeBanditTitleView": {"GET": "catalog:read"},
+    "api.fork_views_watch.BingeBanditContinueWatchingView": {"GET": "progress:read"},
+    "api.fork_views_watch.BingeBanditRequestView": {"POST": "requests:write"},
+    "api.fork_views_watch.CinemaskRequestsView": {
+        "GET": "catalog:read",
+        "POST": "requests:write",
+    },
     "api.fork_views_podcast.PodcastShowsView": {
         "GET": "podcasts:read",
         "POST": "podcasts:write",

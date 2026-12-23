@@ -158,4 +158,24 @@ MCP_HTTP_MANIFEST = (
     HTTPRoute(
         "manage_settings", "patch", canonical_openapi_path("user/preferences")
     ),
+    HTTPRoute(
+        "get_watch_options",
+        "get",
+        canonical_openapi_path("bingebandit/titles/{media_type}/{tmdb_id}"),
+    ),
+    HTTPRoute(
+        "get_watch_options", "get", canonical_openapi_path("cinemask/requests")
+    ),
+    HTTPRoute(
+        "get_continue_watching",
+        "get",
+        canonical_openapi_path("bingebandit/continue-watching"),
+    ),
+    HTTPRoute("list_requests", "get", canonical_openapi_path("cinemask/requests")),
+    HTTPRoute(
+        "request_title", "post", canonical_openapi_path("cinemask/requests")
+    ),
+    HTTPRoute(
+        "request_title", "post", canonical_openapi_path("bingebandit/requests")
+    ),
 )
