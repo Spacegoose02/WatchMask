@@ -4,10 +4,11 @@ Releases are tagged with date-based versions (`vYY.M.D`). Each tag builds and
 publishes `ghcr.io/spacegoose02/watchmask` with the matching version tags plus
 `:release`.
 
-## v26.12.23
+## v26.12.24
 
-v26.12.11 was never published: its release build failed on two flaky test
-setup steps. Its changes ship here.
+v26.12.11 and v26.12.23 have no images: v26.12.11's release build failed on
+two flaky test setup steps, and v26.12.23's image push to the registry timed
+out. Their changes ship here, with AI assistant access added.
 
 ### New
 
