@@ -131,6 +131,27 @@ class BingeBanditWebhookViewTests(TestCase):
         mock_delay.assert_called_once()
 
 
+    @patch("integrations.tasks.process_webhook.delay")
+    def test_own_listed_user_is_matched_by_id(self, mock_delay):
+        BingeBanditAccount.objects.create(
+            user=self.user,
+            base_url="http://bb.local",
+            api_key="x",
+            username="alice",
+            remote_user_id="1",
+            webhook_usernames="alice, bob",
+        )
+        # Alice renamed herself on BingeBandit: still tracked.
+        self._post(_event("playback.start", {**MOVIE_DATA, "user": "alice2"}))
+        self.assertEqual(mock_delay.call_count, 1)
+        # Someone else took the name "alice": not tracked as her.
+        self._post(_event("playback.start", {**MOVIE_DATA, "userId": 9}))
+        self.assertEqual(mock_delay.call_count, 1)
+        # Other listed users still match by name.
+        self._post(_event("playback.start", {**MOVIE_DATA, "user": "Bob", "userId": 2}))
+        self.assertEqual(mock_delay.call_count, 2)
+
+
 class BingeBanditWebhookProcessingTests(TestCase):
     """Tests for BingeBandit webhook processing."""
 

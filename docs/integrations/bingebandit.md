@@ -48,7 +48,11 @@ addresses are refused, and a redirect to another host stops the request.
 
 BingeBandit sends every user's plays to the webhook. To track only your own,
 enter your BingeBandit username(s) on the Import page card (comma-separated),
-or add `?users=yourname` to the webhook URL. Both filters apply.
+or add `?users=yourname` to the webhook URL. Both filters apply. Once the
+card is connected, your own BingeBandit user is matched by its user id
+rather than its name, so your plays keep counting after you rename yourself,
+and someone who takes your old name isn't tracked as you. Other names in the
+list are matched by name.
 
 ### Webhook secret
 

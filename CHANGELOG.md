@@ -35,6 +35,13 @@ setup steps. Its changes ship here.
   the server is rescanning, keeps the previous index. It used to remove every
   Play button and take every title out of the Collection.
 
+### Security
+
+- The BingeBandit webhook's username filter matches your own BingeBandit user
+  by user id once the card is connected. Your plays keep counting after you
+  rename yourself on BingeBandit, and someone who takes your old username
+  isn't tracked as you.
+
 ### Upgrade notes
 
 - No migrations and no dependency changes. A plain image pull is enough.
