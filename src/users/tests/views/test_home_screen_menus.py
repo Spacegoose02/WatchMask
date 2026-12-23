@@ -73,7 +73,10 @@ class HomeScreenMenuTests(SerialStaticLiveServerTestCase):
         title.click()
         expect(title).to_be_focused()
         title.fill("My movies")
-        self.page.get_by_role("button", name="Save Home Screen").click()
+        # Saving posts the form and redirects back; wait for that page before
+        # touching it, or the next step races the navigation.
+        with self.page.expect_navigation():
+            self.page.get_by_role("button", name="Save Home Screen").click()
         self.section.locator("h3").click()
         expect(self.section.locator("article").first.get_by_label("Row name")).to_have_value(
             "My movies"
@@ -86,7 +89,10 @@ class HomeScreenMenuTests(SerialStaticLiveServerTestCase):
         section.get_by_role("button", name="Last Watched", exact=True).click()
         row = section.locator("article").last
         expect(row.get_by_label("Row name")).to_have_value("Last Watched")
-        self.page.get_by_role("button", name="Save Home Screen").click()
+        # Saving posts the form and redirects back; wait for that page before
+        # touching it, or the next step races the navigation.
+        with self.page.expect_navigation():
+            self.page.get_by_role("button", name="Save Home Screen").click()
         self.page.reload()
         saved = self.page.evaluate("""() => window.homeScreenSettingsInstance.sections
             .find(section => section.media_type === 'all').rows
@@ -144,7 +150,10 @@ class HomeScreenMenuTests(SerialStaticLiveServerTestCase):
         expect(trigger).to_have_attribute("aria-expanded", "false")
         expect(trigger).to_be_focused()
         self.assertEqual(errors, [])
-        self.page.get_by_role("button", name="Save Home Screen").click()
+        # Saving posts the form and redirects back; wait for that page before
+        # touching it, or the next step races the navigation.
+        with self.page.expect_navigation():
+            self.page.get_by_role("button", name="Save Home Screen").click()
         self.page.reload()
         saved = self.page.evaluate("""() => window.homeScreenSettingsInstance.sections
             .find(section => section.media_type === 'all').rows.at(-1)""")
