@@ -42,9 +42,13 @@ setup steps. Its changes ship here.
   rename yourself on BingeBandit, and someone who takes your old username
   isn't tracked as you.
 
+### Dependencies
+
+- Django 5.2.20 and sqlparse 0.6.1, for published security advisories.
+
 ### Upgrade notes
 
-- No migrations and no dependency changes. A plain image pull is enough.
+- No migrations. A plain image pull is enough.
 
 ## v26.12.9
 
