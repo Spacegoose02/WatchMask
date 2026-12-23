@@ -99,7 +99,6 @@ class FloppyClient:
         if self._client is None:
             self._client = httpx.AsyncClient(
                 base_url=f"{_base_url()}/api/v1/",
-                headers={"X-API-Key": _token()},
                 timeout=DEFAULT_TIMEOUT,
             )
         return self._client
@@ -118,8 +117,14 @@ class FloppyClient:
         params: dict[str, Any] | None = None,
         json: dict[str, Any] | None = None,
         files: dict[str, Any] | None = None,
+        token: str | None = None,
     ) -> Any:
-        """Issue a request and return the parsed JSON body (or None for 204)."""
+        """Issue a request and return the parsed JSON body (or None for 204).
+
+        ``token`` is the caller's own token when the server runs over HTTP;
+        without it the FLOPPY_TOKEN environment variable is used.
+        """
+        headers = {"X-API-Key": token or _token()}
         client = self._ensure_client()
         # Drop None values so optional filters don't get sent as "None".
         clean_params = (
@@ -131,6 +136,7 @@ class FloppyClient:
             params=clean_params,
             json=json,
             files=files,
+            headers=headers,
         )
         if response.status_code == httpx.codes.NO_CONTENT:
             return None

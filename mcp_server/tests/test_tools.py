@@ -500,6 +500,10 @@ async def test_every_public_tool_is_registered_on_the_dispatcher():
         "log_episode_play",
         "log_podcast_play",
         "log_song_play",
+        "get_watch_options",
+        "get_continue_watching",
+        "list_requests",
+        "request_title",
     }
 
     # Each registered tool must describe itself: a schema the dispatcher
@@ -507,3 +511,79 @@ async def test_every_public_tool_is_registered_on_the_dispatcher():
     for tool in await server.mcp.list_tools():
         assert tool.name
         assert tool.inputSchema, tool.name
+
+
+async def test_get_watch_options(api_base_url):
+    with respx.mock:
+        title = respx.get(f"{api_base_url}/bingebandit/titles/movie/603").mock(
+            return_value=ok({"connected": True, "on_server": True}),
+        )
+        requests = respx.get(f"{api_base_url}/cinemask/requests").mock(
+            return_value=ok({"connected": False, "results": []}),
+        )
+        result = await server.get_watch_options("movie", 603)
+        assert title.called
+        assert requests.calls.last.request.url.params["tmdb_id"] == "603"
+        assert requests.calls.last.request.url.params["media_type"] == "movie"
+        assert result == {
+            "bingebandit": {"connected": True, "on_server": True},
+            "cinemask": {"connected": False, "results": []},
+        }
+
+
+async def test_get_continue_watching(api_base_url):
+    with respx.mock:
+        route = respx.get(f"{api_base_url}/bingebandit/continue-watching").mock(
+            return_value=ok(),
+        )
+        await server.get_continue_watching()
+        assert route.called
+
+
+async def test_list_requests(api_base_url):
+    with respx.mock:
+        route = respx.get(f"{api_base_url}/cinemask/requests").mock(return_value=ok())
+        await server.list_requests()
+        assert not route.calls.last.request.url.params
+
+
+async def test_request_title_defaults_to_cinemask(api_base_url):
+    with respx.mock:
+        route = respx.post(f"{api_base_url}/cinemask/requests").mock(
+            return_value=Response(201, json={"status": "pending"}),
+        )
+        await server.request_title("tv", 1399)
+        assert json.loads(route.calls.last.request.content) == {
+            "media_type": "tv",
+            "tmdb_id": "1399",
+        }
+
+
+async def test_request_title_on_bingebandit(api_base_url):
+    with respx.mock:
+        route = respx.post(f"{api_base_url}/bingebandit/requests").mock(
+            return_value=Response(201, json={"requested": True}),
+        )
+        await server.request_title("movie", 603, service="bingebandit")
+        assert json.loads(route.calls.last.request.content) == {
+            "media_type": "movie",
+            "tmdb_id": "603",
+        }
+
+
+async def test_request_title_rejects_unknown_service():
+    result = await server.request_title("movie", 603, service="plex")
+    assert result["error"] is True
+
+
+async def test_every_tool_says_whether_it_only_reads():
+    tools = await server.mcp.list_tools()
+    assert len(tools) == 24
+    for tool in tools:
+        assert tool.annotations is not None, tool.name
+        assert tool.annotations.readOnlyHint is not None, tool.name
+        if not tool.annotations.readOnlyHint:
+            assert tool.annotations.destructiveHint is not None, tool.name
+    read_only = {tool.name for tool in tools if tool.annotations.readOnlyHint}
+    assert {"get_watch_options", "get_home", "get_media"} <= read_only
+    assert not {"untrack_media", "manage_list", "request_title"} & read_only

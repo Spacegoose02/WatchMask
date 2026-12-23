@@ -5,7 +5,7 @@ An MCP (Model Context Protocol) server that wraps the Watchmask REST API
 track, and manage a user's Watchmask library — with the same level of
 access as the web UI.
 
-Rather than exposing every REST route 1:1, this server groups them into 20
+Rather than exposing every REST route 1:1, this server groups them into 24
 agent-shaped tools (`search_media`, `track_media`, `manage_list`, ...) so an
 agent's tool list stays legible and each call maps to a coherent user
 intent.
@@ -86,9 +86,25 @@ The source workspace is installed from the shared root lock, so changes under
 `uv sync --locked` again when dependency metadata or `uv.lock` changes. The
 Docker exec path above stays current automatically.
 
-For streamable-HTTP transport instead of stdio, call
-`mcp.run(transport="streamable-http")` in `server.py` (see the `FastMCP`
-docs) or run `uvicorn floppy_mcp.server:mcp.streamable_http_app`.
+## Running over HTTP (Claude on the web, desktop or phone)
+
+```bash
+FLOPPY_URL=https://watchmask.example.com \
+uv run --no-sync python -m floppy_mcp.server --http --host 127.0.0.1 --port 8002
+```
+
+This serves MCP at `/mcp` over streamable HTTP, stateless with JSON
+responses. The Docker image runs it for you and its nginx proxies `/mcp` to
+it, so `https://watchmask.example.com/mcp` works as a Claude custom
+connector; see [API and MCP](../docs/api.md#connect-claude-on-the-web-desktop-or-phone).
+Set `FLOPPY_MCP_HTTP=false` on the container to leave it off.
+
+Over HTTP there is no `FLOPPY_TOKEN`: each request must carry its own app
+token as `Authorization: Bearer <token>` or `X-API-Key: <token>`, and every
+API call it makes uses that token and its scopes. A request without one gets
+`401` before it reaches MCP. Host-header checks are off because the server
+sits behind nginx under the public host name; a DNS-rebinding page can't add
+the token, so it gets nothing.
 
 ## Tools
 
@@ -114,6 +130,17 @@ docs) or run `uvicorn floppy_mcp.server:mcp.streamable_http_app`.
 | `run_import` | Queue a one-off library import (mal/anilist/kitsu/steam) |
 | `get_task_status` | Poll a background task (import, bulk play, sync, ...) |
 | `manage_settings` | Read/update user preferences |
+| `get_watch_options` | Can the user play a movie or show now on BingeBandit (play and resume links), and its Cinemask request status |
+| `get_continue_watching` | What the user stopped part way on BingeBandit, with resume links |
+| `list_requests` | The user's Cinemask requests and their status |
+| `request_title` | Request a movie or show on Cinemask (default) or BingeBandit; needs the `requests:write` scope |
+
+Every tool carries MCP annotations: `readOnlyHint` is true for the 13 tools
+that only read, so an assistant can call them without asking. Tools that can
+remove or overwrite something (`untrack_media`, `track_media`,
+`update_progress`, `manage_list`, `manage_tags`, `manage_settings`,
+`run_import`) set `destructiveHint`; the `log_*_play` tools and
+`request_title` only add.
 
 ### Notes on tool contracts
 
