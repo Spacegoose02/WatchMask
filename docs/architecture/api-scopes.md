@@ -76,6 +76,7 @@ Do not describe Watchmask as fully scope-gated until those are addressed.
 | `watchlist:write` | Change saved items, watched state, tags, history |
 | `catalog:read` | Discover, home, search, calendar |
 | `catalog:write` | Refresh Discover and the calendar; hide Discover items |
+| `requests:write` | Ask the connected BingeBandit or Cinemask server to add a movie or show |
 | `metadata:read` | Provider preferences and item metadata |
 | `metadata:write` | Change item metadata, artwork, provider preferences; provider sync |
 | `lists:read` | Lists, list items, collaborators, activity |

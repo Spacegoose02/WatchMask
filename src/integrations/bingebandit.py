@@ -228,6 +228,29 @@ def client_for(account):
     return BingeBanditClient(account.base_url, helpers.decrypt(account.api_key))
 
 
+def request_title(account, media_type, tmdb_id, title="", year=""):
+    """Ask the BingeBandit server to add a movie or show that isn't on it.
+
+    Title, year and poster fall back to the Watchmask item when one exists.
+    Returns BingeBandit's reply. Raises BingeBanditError when it refuses.
+    """
+    item = Item.objects.filter(
+        source=Sources.TMDB.value,
+        media_type=media_type,
+        media_id=tmdb_id,
+    ).first()
+    title = title or (item.title if item else "")
+    if not year and item and item.release_datetime:
+        year = item.release_datetime.year
+    return client_for(account).request_title(
+        KIND_BY_MEDIA_TYPE[media_type],
+        tmdb_id,
+        title,
+        year=int(year) if str(year).isdigit() else 0,
+        poster=item.image if item else "",
+    )
+
+
 def sync_library(account):
     """Refresh which movies and shows the user can play. Returns the count."""
     client = client_for(account)

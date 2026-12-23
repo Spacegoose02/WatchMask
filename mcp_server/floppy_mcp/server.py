@@ -3,16 +3,22 @@
 Wraps the Floppy REST API (src/api/) with a small set of agent-shaped
 tools rather than a 1:1 mapping of every REST route. Each tool fans out to
 one or more underlying endpoints. Configure via FLOPPY_URL and
-FLOPPY_TOKEN environment variables (see client.py).
+FLOPPY_TOKEN environment variables (see client.py), or run with --http to
+serve /mcp, where each caller sends its own app token.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 from typing import Any
 
 import httpx
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
+from mcp.types import ToolAnnotations
+from starlette.datastructures import Headers
+from starlette.responses import JSONResponse
 
 from .client import (
     FloppyAPIError,
@@ -28,7 +34,10 @@ mcp = FastMCP(
         "board games, music, and podcasts in a user's Floppy library, plus "
         "custom lists, history, statistics, and account settings. Call "
         "search_media before track_media when you don't already have a "
-        "known source/media_id — track_media requires exact identifiers."
+        "known source/media_id — track_media requires exact identifiers. "
+        "For movies and shows, get_watch_options says whether the user can "
+        "play a title now on their BingeBandit server, with a play or resume "
+        "link, and request_title asks for one that isn't there."
     ),
 )
 
@@ -41,9 +50,42 @@ def _error_payload(exc: Exception) -> dict[str, Any]:
     return {"error": True, "detail": str(exc)}
 
 
-async def _call(method: str, path: str, **kwargs: Any) -> Any:
+# Tool annotations tell an assistant which tools only read, so it can call
+# them without asking, and which can remove or overwrite something.
+_READ = ToolAnnotations(readOnlyHint=True)
+_ADD = ToolAnnotations(readOnlyHint=False, destructiveHint=False)
+_CHANGE = ToolAnnotations(readOnlyHint=False, destructiveHint=True)
+
+# Set by http_app(): over HTTP every caller must send its own token, and the
+# server's FLOPPY_TOKEN, if any, must never be used on their behalf.
+_http_mode = False
+
+
+def _token_from_headers(headers: Headers) -> str | None:
+    """Return an app token from `Authorization: Bearer` or `X-API-Key`."""
+    scheme, _, value = headers.get("authorization", "").partition(" ")
+    if scheme.lower() == "bearer" and value.strip():
+        return value.strip()
+    return headers.get("x-api-key", "").strip() or None
+
+
+def _request_token() -> str | None:
+    """Return the HTTP caller's token, or None under stdio."""
     try:
-        return await get_client().request(method, path, **kwargs)
+        request = mcp.get_context().request_context.request
+    except ValueError:
+        return None
+    if request is None:
+        return None
+    return _token_from_headers(request.headers)
+
+
+async def _call(method: str, path: str, **kwargs: Any) -> Any:
+    token = _request_token()
+    if _http_mode and not token:
+        return {"error": True, "detail": "Send a Watchmask app token."}
+    try:
+        return await get_client().request(method, path, token=token, **kwargs)
     except (FloppyAPIError, FloppyConfigError, httpx.RequestError) as exc:
         return _error_payload(exc)
 
@@ -89,7 +131,7 @@ def _status_code(status: str | None) -> int | None:
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 async def search_media(media_type: str, query: str, page: int = 1) -> Any:
     """Search a provider for media to track.
 
@@ -109,19 +151,19 @@ async def search_media(media_type: str, query: str, page: int = 1) -> Any:
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 async def search_tracked_media(query: str) -> Any:
     """Search the user's own tracked library by title (not a provider search)."""
     return await _call("get", "media", params={"search": query})
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 async def get_discover(media_type: str | None = None) -> Any:
     """Return personalized Discover recommendation rows for a media type."""
     return await _call("get", "discover", params={"media_type": media_type})
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 async def get_home() -> Any:
     """Return the user's home-page rows (continue watching, per-type lists, etc.)."""
     return await _call("get", "home")
@@ -132,7 +174,7 @@ async def get_home() -> Any:
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 async def get_media(
     media_type: str,
     source: str,
@@ -159,7 +201,7 @@ async def get_media(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 async def list_tracked_media(
     media_type: str | None = None,
     status: str | None = None,
@@ -187,7 +229,7 @@ async def list_tracked_media(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_CHANGE)
 async def track_media(
     media_type: str,
     source: str,
@@ -274,7 +316,7 @@ async def track_media(
     return await _call("post", f"media/{media_type}", json=body)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_CHANGE)
 async def untrack_media(
     media_type: str,
     source: str,
@@ -296,7 +338,7 @@ async def untrack_media(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_CHANGE)
 async def update_progress(
     media_type: str,
     source: str,
@@ -326,7 +368,7 @@ async def update_progress(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_ADD)
 async def log_episode_play(
     source: str,
     media_id: str,
@@ -343,7 +385,7 @@ async def log_episode_play(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_ADD)
 async def log_song_play(
     album_id: int,
     track_id: int | None = None,
@@ -364,7 +406,7 @@ async def log_song_play(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_ADD)
 async def log_podcast_play(
     show_id: int,
     episode_id: int | None = None,
@@ -390,13 +432,13 @@ async def log_podcast_play(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 async def list_custom_lists() -> Any:
     """List the user's custom lists."""
     return await _call("get", "lists")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_CHANGE)
 async def manage_list(  # noqa: PLR0911 — action dispatch, one return per action
     action: str,
     list_id: int | None = None,
@@ -448,7 +490,7 @@ async def manage_list(  # noqa: PLR0911 — action dispatch, one return per acti
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_CHANGE)
 async def manage_tags(  # noqa: PLR0911 — action dispatch, one return per action
     action: str,
     tag_id: int | None = None,
@@ -489,7 +531,7 @@ async def manage_tags(  # noqa: PLR0911 — action dispatch, one return per acti
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 async def get_history(
     media_type: str | None = None,
     genre: str | None = None,
@@ -513,7 +555,7 @@ async def get_history(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 async def get_statistics(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -535,7 +577,7 @@ async def get_statistics(
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=_CHANGE)
 async def run_import(
     service: str,
     username: str | None = None,
@@ -555,13 +597,13 @@ async def run_import(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ)
 async def get_task_status(task_id: str) -> Any:
     """Check the status of a background task (import, bulk play, sync, etc.)."""
     return await _call("get", f"tasks/{task_id}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_CHANGE)
 async def manage_settings(action: str, fields: dict[str, Any] | None = None) -> Any:
     """Read or update the user's preferences.
 
@@ -575,9 +617,165 @@ async def manage_settings(action: str, fields: dict[str, Any] | None = None) -> 
     return {"error": True, "detail": f"Unknown action: {action}"}
 
 
-def main() -> None:
+# ---------------------------------------------------------------------------
+# BingeBandit & Cinemask
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool(annotations=_READ)
+async def get_watch_options(media_type: str, tmdb_id: int) -> Any:
+    """Check whether the user can watch a movie or show right now.
+
+    media_type: "movie" or "tv". tmdb_id: the TMDB id, which is the media_id
+    search_media returns for movies and tv. Returns two parts:
+
+    - bingebandit: on_server says whether the title is in the user's
+      BingeBandit libraries, with url (its page) and play_url (starts
+      playback). resume is where they stopped part way, with a resume_url
+      that continues from there (for a show, the episode they stopped in).
+      connected is false when BingeBandit isn't set up.
+    - cinemask: the user's Cinemask requests for this title and their
+      status (pending, approved, declined, available).
+
+    When the title isn't on the server, offer request_title.
+    """
+    return {
+        "bingebandit": await _call(
+            "get",
+            f"bingebandit/titles/{media_type}/{tmdb_id}",
+        ),
+        "cinemask": await _call(
+            "get",
+            "cinemask/requests",
+            params={"media_type": media_type, "tmdb_id": tmdb_id},
+        ),
+    }
+
+
+@mcp.tool(annotations=_READ)
+async def get_continue_watching() -> Any:
+    """List what the user stopped part way on BingeBandit, newest first.
+
+    Each entry has the title, the episode for shows, how far they got
+    (position_seconds of duration_seconds) and a resume_url that continues
+    playback from there.
+    """
+    return await _call("get", "bingebandit/continue-watching")
+
+
+@mcp.tool(annotations=_READ)
+async def list_requests() -> Any:
+    """List the user's Cinemask requests and their status, newest first.
+
+    Status is one of pending, approved, declined, available. Available means
+    the title has been added and can be played.
+    """
+    return await _call("get", "cinemask/requests")
+
+
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=False,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=True,
+    ),
+)
+async def request_title(
+    media_type: str,
+    tmdb_id: int,
+    service: str = "cinemask",
+) -> Any:
+    """Ask the user's media server to add a movie or show they can't play yet.
+
+    media_type: "movie" or "tv". tmdb_id: the TMDB id. service: "cinemask"
+    (the default: a tracked request whose status list_requests shows, and
+    Cinemask returns the open request instead of a duplicate) or
+    "bingebandit" (a request to the BingeBandit server's admin, which
+    Watchmask doesn't track afterwards). Check get_watch_options first so
+    you don't request something the user can already play.
+    """
+    if service == "cinemask":
+        return await _call(
+            "post",
+            "cinemask/requests",
+            json={"media_type": media_type, "tmdb_id": str(tmdb_id)},
+        )
+    if service == "bingebandit":
+        return await _call(
+            "post",
+            "bingebandit/requests",
+            json={"media_type": media_type, "tmdb_id": str(tmdb_id)},
+        )
+    return {
+        "error": True,
+        "detail": f"Unknown service: {service}; choices: cinemask, bingebandit",
+    }
+
+
+# ---------------------------------------------------------------------------
+# HTTP transport
+# ---------------------------------------------------------------------------
+
+
+class _RequireToken:
+    """Refuse HTTP requests that carry no app token, before MCP sees them."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] == "http" and not _token_from_headers(Headers(scope=scope)):
+            response = JSONResponse(
+                {
+                    "error": "Send a Watchmask app token as 'Authorization: "
+                    "Bearer <token>' or 'X-API-Key: <token>'. Create one "
+                    "under Settings → Integrations → App tokens.",
+                },
+                status_code=401,
+            )
+            await response(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
+def http_app() -> Any:
+    """Return the ASGI app that serves MCP at /mcp over streamable HTTP.
+
+    Stateless with JSON responses, so any worker can answer any request and
+    nothing is kept between calls. Each request is made as the app token it
+    carries, with that token's scopes. Host checks are off because the app
+    sits behind Watchmask's own nginx under the public host name, and a
+    request without a token is refused, which DNS rebinding can't add.
+    """
+    global _http_mode  # noqa: PLW0603 — set once, before serving
+    _http_mode = True
+    mcp.settings.stateless_http = True
+    mcp.settings.json_response = True
+    mcp.settings.transport_security = TransportSecuritySettings(
+        enable_dns_rebinding_protection=False,
+    )
+    return _RequireToken(mcp.streamable_http_app())
+
+
+def main(argv: list[str] | None = None) -> None:
     """Entry point for `python -m floppy_mcp.server` / console script."""
-    mcp.run()
+    parser = argparse.ArgumentParser(prog="floppy_mcp.server")
+    parser.add_argument(
+        "--http",
+        action="store_true",
+        help="Serve /mcp over HTTP instead of stdio.",
+    )
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8002)
+    args = parser.parse_args(argv)
+    if not args.http:
+        mcp.run()
+        return
+
+    import uvicorn  # noqa: PLC0415 — only the HTTP transport needs it
+
+    uvicorn.run(http_app(), host=args.host, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

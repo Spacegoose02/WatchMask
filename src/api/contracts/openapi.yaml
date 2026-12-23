@@ -11,6 +11,367 @@ info:
     name: AGPL-3.0
     url: https://www.gnu.org/licenses/agpl-3.0.html
 paths:
+  /api/v1/bingebandit/continue-watching/:
+    get:
+      operationId: api_v1_bingebandit_continue_watching_retrieve
+      description: List the movies and shows the user stopped part way on BingeBandit,
+        newest first, with links that resume playback. The same list as Continue Watching
+        on Home. `connected` is false, with an empty list, when BingeBandit isn't
+        connected.
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connected:
+                    type: boolean
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        media_type:
+                          type: string
+                        tmdb_id:
+                          type: string
+                        title:
+                          type: string
+                        season_number:
+                          type: integer
+                          nullable: true
+                        episode_number:
+                          type: integer
+                          nullable: true
+                        episode_title:
+                          type: string
+                        position_seconds:
+                          type: integer
+                        duration_seconds:
+                          type: integer
+                        resume_url:
+                          type: string
+                        updated_at:
+                          type: string
+                          format: date-time
+          description: ''
+      x-required-scope: progress:read
+  /api/v1/bingebandit/requests/:
+    post:
+      operationId: api_v1_bingebandit_requests_create
+      description: Ask the BingeBandit server's admin to add a movie or show, the
+        same as Request on BingeBandit on a detail page. Returns 409 when BingeBandit
+        isn't connected and 502 when BingeBandit refuses.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - media_type
+              - tmdb_id
+              properties:
+                media_type:
+                  type: string
+                  enum:
+                  - movie
+                  - tv
+                tmdb_id:
+                  type: string
+                  description: The movie's or show's TMDB id.
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requested:
+                    type: boolean
+                  media_type:
+                    type: string
+                  tmdb_id:
+                    type: string
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+          description: ''
+      x-required-scope: requests:write
+  /api/v1/bingebandit/titles/{media_type}/{tmdb_id}/:
+    get:
+      operationId: api_v1_bingebandit_titles_retrieve
+      description: Report whether a movie or show is in the user's BingeBandit libraries,
+        with a link to it, and where they stopped if they watched part of it. `connected`
+        is false, with no other fields, when BingeBandit isn't connected. Reads Watchmask's
+        library index, which is refreshed every 6 hours, so a title added since can
+        be missing.
+      parameters:
+      - in: path
+        name: media_type
+        schema:
+          type: string
+          enum:
+          - movie
+          - tv
+        required: true
+      - in: path
+        name: tmdb_id
+        schema:
+          type: string
+          pattern: ^[^/]+$
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connected:
+                    type: boolean
+                  media_type:
+                    type: string
+                  tmdb_id:
+                    type: string
+                  on_server:
+                    type: boolean
+                  libraries:
+                    type: array
+                    items:
+                      type: string
+                  url:
+                    type: string
+                    nullable: true
+                  play_url:
+                    type: string
+                    nullable: true
+                  resume:
+                    type: object
+                    properties:
+                      media_type:
+                        type: string
+                      tmdb_id:
+                        type: string
+                      title:
+                        type: string
+                      season_number:
+                        type: integer
+                        nullable: true
+                      episode_number:
+                        type: integer
+                        nullable: true
+                      episode_title:
+                        type: string
+                      position_seconds:
+                        type: integer
+                      duration_seconds:
+                        type: integer
+                      resume_url:
+                        type: string
+                      updated_at:
+                        type: string
+                        format: date-time
+                    nullable: true
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+          description: ''
+      x-required-scope: catalog:read
+  /api/v1/cinemask/requests/:
+    get:
+      operationId: api_v1_cinemask_requests_retrieve
+      description: List the user's Cinemask requests with their last known status,
+        newest first. Pass media_type and tmdb_id to check one title. Statuses are
+        refreshed every 30 minutes, or at once when the Cinemask webhook is set up.
+        `connected` is false, with an empty list, when Cinemask isn't connected.
+      parameters:
+      - in: query
+        name: media_type
+        schema:
+          type: string
+          enum:
+          - movie
+          - tv
+      - in: query
+        name: tmdb_id
+        schema:
+          type: string
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connected:
+                    type: boolean
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        request_id:
+                          type: integer
+                        media_type:
+                          type: string
+                        tmdb_id:
+                          type: string
+                        title:
+                          type: string
+                        status:
+                          type: string
+                          enum:
+                          - pending
+                          - approved
+                          - declined
+                          - available
+                        updated_at:
+                          type: string
+                          format: date-time
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+          description: ''
+      x-required-scope: catalog:read
+    post:
+      operationId: api_v1_cinemask_requests_create
+      description: Request a movie or show on Cinemask, the same as Request on a detail
+        page. Cinemask returns the open request instead of making a duplicate. Adds
+        the title to the library as Planning when that Cinemask setting is on. Returns
+        409 when Cinemask isn't connected and 502 when Cinemask refuses.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - media_type
+              - tmdb_id
+              properties:
+                media_type:
+                  type: string
+                  enum:
+                  - movie
+                  - tv
+                tmdb_id:
+                  type: string
+                  description: The movie's or show's TMDB id.
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  request_id:
+                    type: integer
+                  media_type:
+                    type: string
+                  tmdb_id:
+                    type: string
+                  title:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                    - pending
+                    - approved
+                    - declined
+                    - available
+                  updated_at:
+                    type: string
+                    format: date-time
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+          description: ''
+      x-required-scope: requests:write
   /api/v1/discover/:
     get:
       operationId: api_v1_discover_retrieve

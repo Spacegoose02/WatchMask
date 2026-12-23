@@ -129,6 +129,19 @@ def add_to_tracking(user, media_type, tmdb_id):
         )
 
 
+def send_request(account, media_type, tmdb_id):
+    """Request a movie or show on Cinemask and remember its status.
+
+    Returns the saved CinemaskRequest, or None when Cinemask's reply has no
+    request row. Raises CinemaskError when Cinemask refuses.
+    """
+    row = CinemaskClient.for_account(account).create_request(media_type, tmdb_id)
+    cinemask_request, _created = save_request(account.user, row)
+    if account.add_to_tracking:
+        add_to_tracking(account.user, media_type, tmdb_id)
+    return cinemask_request
+
+
 def sync_requests(account):
     """Refresh the user's Cinemask requests. Returns the number of rows seen."""
     user = account.user

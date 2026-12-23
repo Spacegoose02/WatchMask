@@ -18,6 +18,7 @@ from . import (
     fork_views_tracking,
     fork_views_users,
     fork_views_video,
+    fork_views_watch,
     fork_views_watched_state,
 )
 
@@ -358,6 +359,26 @@ urlpatterns = [
         r"^playback/now-playing/?$",
         fork_views_playback.NowPlayingView.as_view(),
         name="api_playback_now_playing",
+    ),
+    re_path(
+        r"^bingebandit/titles/(?P<media_type>[^/]+)/(?P<tmdb_id>[^/]+)/?$",
+        fork_views_watch.BingeBanditTitleView.as_view(),
+        name="api_bingebandit_title",
+    ),
+    re_path(
+        r"^bingebandit/continue-watching/?$",
+        fork_views_watch.BingeBanditContinueWatchingView.as_view(),
+        name="api_bingebandit_continue_watching",
+    ),
+    re_path(
+        r"^bingebandit/requests/?$",
+        fork_views_watch.BingeBanditRequestView.as_view(),
+        name="api_bingebandit_requests",
+    ),
+    re_path(
+        r"^cinemask/requests/?$",
+        fork_views_watch.CinemaskRequestsView.as_view(),
+        name="api_cinemask_requests",
     ),
     re_path(
         r"^scrobble/?$",
