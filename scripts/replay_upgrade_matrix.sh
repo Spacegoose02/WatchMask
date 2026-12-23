@@ -159,9 +159,22 @@ start_postgres() {
   )"
   [[ -n "$REPLAY_PORT" ]] || die "Failed to determine postgres host port."
 
-  for _ in $(seq 1 30); do
-    if docker exec "$REPLAY_CONTAINER" pg_isready -U postgres -d postgres >/dev/null 2>&1; then
-      return
+  # The image's entrypoint first runs a temporary server on the Unix socket
+  # only (listen_addresses=''), creates the database, then shuts it down and
+  # starts the real one. A socket probe can land on that temporary server and
+  # the next psql then hits "the database system is shutting down" (run
+  # 48683343345). Probe over TCP, which only the real server answers, and
+  # require it to answer twice in a row.
+  local ready=0
+  for _ in $(seq 1 60); do
+    if docker exec "$REPLAY_CONTAINER" pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null 2>&1 \
+      && docker exec "$REPLAY_CONTAINER" psql -h 127.0.0.1 -U postgres -d postgres -tAc 'SELECT 1' >/dev/null 2>&1; then
+      ready=$((ready + 1))
+      if [[ "$ready" -ge 2 ]]; then
+        return
+      fi
+    else
+      ready=0
     fi
     sleep 1
   done
@@ -171,9 +184,9 @@ start_postgres() {
 
 create_pg_db() {
   local db_name="$1"
-  docker exec "$REPLAY_CONTAINER" psql -U postgres -d postgres \
+  docker exec "$REPLAY_CONTAINER" psql -h 127.0.0.1 -U postgres -d postgres \
     -c "DROP DATABASE IF EXISTS ${db_name};" >/dev/null
-  docker exec "$REPLAY_CONTAINER" psql -U postgres -d postgres \
+  docker exec "$REPLAY_CONTAINER" psql -h 127.0.0.1 -U postgres -d postgres \
     -c "CREATE DATABASE ${db_name};" >/dev/null
 }
 
@@ -256,7 +269,7 @@ run_postgres_drift_scenarios() {
 
   create_pg_db "$drift_db"
   run_manage_postgres "$drift_db" migrate users 0067_remove_user_tv_sort_valid_and_more --noinput
-  docker exec "$REPLAY_CONTAINER" psql -U postgres -d "$drift_db" \
+  docker exec "$REPLAY_CONTAINER" psql -h 127.0.0.1 -U postgres -d "$drift_db" \
     -c "ALTER TABLE users_user DROP CONSTRAINT IF EXISTS boardgame_sort_valid;" >/dev/null
   run_manage_postgres "$drift_db" migrate users 0068_remove_user_tv_sort_valid_and_more --noinput
   run_manage_postgres "$drift_db" migrate --noinput

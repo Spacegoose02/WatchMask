@@ -9,7 +9,9 @@ accounted for.
 
 from __future__ import annotations
 
+import io
 import multiprocessing
+import sys
 import unittest
 from io import StringIO
 from unittest.mock import patch
@@ -43,6 +45,43 @@ class RunnerTimingTests(SimpleTestCase):
             self.assertEqual(
                 test_runner.ResilientDiscoverRunner(parallel=4).parallel, 2
             )
+
+
+    def test_an_error_after_stoptest_is_reported_not_fatal_under_buffer(self):
+        # Django's TransactionTestCase flushes the database after stopTest has
+        # put the real stdout back. A failed flush used to crash the whole run
+        # under --buffer with AttributeError: no attribute 'getvalue'.
+        class FailsAfterStopTest(unittest.TestCase):
+            """Fails the way Django's _post_teardown does: after stopTest."""
+
+            def runTest(self):  # noqa: N802 - unittest's default method name
+                pass
+
+            def __call__(self, result=None):
+                super().__call__(result)
+                try:
+                    _flush_locked()
+                except RuntimeError:
+                    result.addError(self, sys.exc_info())
+
+        stream = StringIO()
+        real_stdout = io.TextIOWrapper(io.BytesIO())
+        runner = test_runner.ResilientDiscoverRunner(
+            buffer=True, logger=None, verbosity=1
+        )
+        with patch("sys.stderr", stream), patch("sys.stdout", real_stdout):
+            result = runner.run_suite(
+                unittest.TestSuite([FailsAfterStopTest(), _PassingTest()])
+            )
+        self.assertEqual(result.testsRun, 2)
+        self.assertEqual(len(result.errors), 1)
+        self.assertIn("FailsAfterStopTest", str(result.errors[0][0]))
+        self.assertIn("database table is locked", result.errors[0][1])
+
+
+def _flush_locked():
+    msg = "database table is locked: users_user"
+    raise RuntimeError(msg)
 
 
 class _PassingTest(unittest.TestCase):

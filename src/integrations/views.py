@@ -6349,10 +6349,21 @@ def bingebandit_webhook(request, token):
     }
     if account:
         allowed_users |= account.webhook_username_set
-    event_user = str((payload.get("data") or {}).get("user") or "").strip().lower()
-    if allowed_users and event_user not in allowed_users:
-        logger.debug("Ignoring BingeBandit webhook for an unlisted user")
-        return HttpResponse(status=200)
+    event_data = payload.get("data") or {}
+    event_user = str(event_data.get("user") or "").strip().lower()
+    if allowed_users:
+        listed = event_user in allowed_users
+        own_name = (account.username if account else "").strip().lower()
+        own_id = account.remote_user_id if account else ""
+        event_user_id = str(event_data.get("userId") or "").strip()
+        if own_name in allowed_users and own_id and event_user_id:
+            # The connected BingeBandit user is matched by id: their plays
+            # keep counting after a rename, and whoever takes their old name
+            # isn't tracked as them.
+            listed = event_user_id == own_id or (listed and event_user != own_name)
+        if not listed:
+            logger.debug("Ignoring BingeBandit webhook for an unlisted user")
+            return HttpResponse(status=200)
 
     if not _queue_task_quietly(
         tasks.process_webhook,

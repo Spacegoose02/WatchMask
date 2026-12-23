@@ -84,8 +84,15 @@ def sync_all_bingebandit_lists():
 
 
 @shared_task(name="Push watched to BingeBandit")
-def push_bingebandit_watched(user_id, media_type, tmdb_id):
-    """Mark a title completed in Watchmask as watched on BingeBandit."""
+def push_bingebandit_watched(
+    user_id,
+    media_type,
+    tmdb_id,
+    season_number=None,
+    episode_number=None,
+    watched=True,
+):
+    """Mirror a watch (or unwatch) in Watchmask to BingeBandit."""
     from django.contrib.auth import get_user_model
 
     from integrations import bingebandit
@@ -94,10 +101,23 @@ def push_bingebandit_watched(user_id, media_type, tmdb_id):
     if not user:
         return "No user"
     try:
-        pushed = bingebandit.push_watched(user, media_type, tmdb_id)
+        pushed = bingebandit.push_watched(
+            user,
+            media_type,
+            tmdb_id,
+            season_number=season_number,
+            episode_number=episode_number,
+            watched=watched,
+        )
     except bingebandit.BingeBanditError as exc:
         logger.warning(
-            "Could not mark %s %s watched on BingeBandit: %s", media_type, tmdb_id, exc
+            "Could not mark %s %s S%sE%s %s on BingeBandit: %s",
+            media_type,
+            tmdb_id,
+            season_number,
+            episode_number,
+            "watched" if watched else "unwatched",
+            exc,
         )
         return "Failed"
     return "Pushed" if pushed else "Not on the server"

@@ -1,20 +1,24 @@
 import hashlib
 import hmac
 import json
+from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from app.models import (
     TV,
     CollectionEntry,
+    Episode,
     Game,
     Item,
     MediaTypes,
     Movie,
+    Season,
     Sources,
     Status,
 )
@@ -208,6 +212,134 @@ class BingeBanditWatchedPushTests(BingeBanditTestCase):
         with self.captureOnCommitCallbacks(execute=True):
             TV.objects.create(user=self.user, item=item, status=Status.COMPLETED.value)
         mock_delay.assert_not_called()
+
+
+class BingeBanditEpisodePushTests(BingeBanditTestCase):
+    """Single episodes, seasons and un-watches reach BingeBandit too."""
+
+    SHOW_CHILDREN = [
+        {"id": 30, "kind": "season", "seasonNumber": 0},
+        {"id": 31, "kind": "season", "seasonNumber": 1},
+    ]
+    SEASON_CHILDREN = [
+        {"id": 40, "kind": "episode", "seasonNumber": 1, "episodeNumber": 1},
+        {"id": 41, "kind": "episode", "seasonNumber": 1, "episodeNumber": 2},
+    ]
+
+    def setUp(self):
+        super().setUp()
+        self.account.push_watched = True
+        self.account.save()
+        BingeBanditLibraryItem.objects.create(
+            user=self.user, media_type=MediaTypes.TV.value, tmdb_id="1668", item_id=20,
+        )
+        BingeBanditLibraryItem.objects.create(
+            user=self.user, media_type=MediaTypes.MOVIE.value, tmdb_id="603", item_id=10,
+        )
+        tv_item = Item.objects.create(
+            media_id="1668", source=Sources.TMDB.value,
+            media_type=MediaTypes.TV.value, title="Friends", image="http://img",
+        )
+        season_item = Item.objects.create(
+            media_id="1668", source=Sources.TMDB.value,
+            media_type=MediaTypes.SEASON.value, season_number=1,
+            title="Friends", image="http://img",
+        )
+        self.episode_item = Item.objects.create(
+            media_id="1668", source=Sources.TMDB.value,
+            media_type=MediaTypes.EPISODE.value, season_number=1, episode_number=2,
+            title="Friends", image="http://img",
+        )
+        with patch("integrations.tasks.push_bingebandit_watched.delay"):
+            tv = TV.objects.create(
+                user=self.user, item=tv_item, status=Status.IN_PROGRESS.value,
+            )
+            self.season = Season.objects.create(
+                user=self.user, item=season_item, related_tv=tv,
+                status=Status.IN_PROGRESS.value,
+            )
+        self.sent = []
+
+    def _server(self, method, url, **kwargs):
+        self.sent.append((method, url.removeprefix("http://bb.local/api")))
+        children = {
+            "/items/20": self.SHOW_CHILDREN,
+            "/items/31": self.SEASON_CHILDREN,
+        }
+        body = {"children": children.get(url.removeprefix("http://bb.local/api"), [])}
+        return MagicMock(status_code=200, ok=True, json=MagicMock(return_value=body))
+
+    @contextmanager
+    def _run_pushes(self):
+        """Run queued pushes on commit against a fake server."""
+        with (
+            patch("integrations.bingebandit.requests.request", side_effect=self._server),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            yield
+
+    def _watch_episode(self, **kwargs):
+        return Episode.objects.create(
+            item=self.episode_item, related_season=self.season,
+            end_date=timezone.now(), **kwargs,
+        )
+
+    def test_watching_an_episode_marks_that_episode_watched(self):
+        with self._run_pushes():
+            self._watch_episode()
+
+        self.assertEqual(
+            self.sent,
+            [("GET", "/items/20"), ("GET", "/items/31"), ("POST", "/items/41/watched")],
+        )
+
+    def test_plays_from_bingebandit_are_not_sent_back(self):
+        with self._run_pushes():
+            self._watch_episode(entry_source="bingebandit")
+
+        self.assertEqual(self.sent, [])
+
+    def test_completing_a_season_marks_the_season_watched(self):
+        with self._run_pushes():
+            self.season.status = Status.COMPLETED.value
+            self.season.save()
+
+        self.assertEqual(self.sent, [("GET", "/items/20"), ("POST", "/items/31/watched")])
+
+    def test_deleting_the_last_play_marks_the_episode_unwatched(self):
+        with patch("integrations.tasks.push_bingebandit_watched.delay"):
+            first = self._watch_episode()
+            second = self._watch_episode()
+
+        with self._run_pushes():
+            first.delete()
+        self.assertEqual(self.sent, [])
+
+        with self._run_pushes():
+            second.delete()
+        self.assertEqual(self.sent[-1], ("POST", "/items/41/unwatched"))
+
+    def test_deleting_a_season_does_not_unwatch_its_episodes(self):
+        with patch("integrations.tasks.push_bingebandit_watched.delay"):
+            self._watch_episode()
+
+        with self._run_pushes():
+            self.season.delete()
+
+        self.assertEqual(self.sent, [])
+
+    def test_moving_a_movie_out_of_completed_marks_it_unwatched(self):
+        item = _movie_item("603")
+        with patch("integrations.tasks.push_bingebandit_watched.delay"):
+            movie = Movie.objects.create(
+                user=self.user, item=item, status=Status.COMPLETED.value,
+            )
+
+        with self._run_pushes():
+            movie.status = Status.PLANNING.value
+            movie.save()
+
+        self.assertEqual(self.sent, [("POST", "/items/10/unwatched")])
 
 
 class BingeBanditSignatureTests(BingeBanditTestCase):

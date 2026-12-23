@@ -54,7 +54,9 @@ import logging
 import multiprocessing
 import multiprocessing.pool as mp_pool
 import os
+import sys
 import time
+import unittest
 from collections import defaultdict
 
 from django.test.runner import DiscoverRunner, ParallelTestSuite
@@ -325,6 +327,36 @@ class ResilientParallelTestSuite(ParallelTestSuite):
         return received
 
 
+class _TeardownSafeResultMixin:
+    """Report an error raised after ``stopTest`` instead of crashing the run.
+
+    Django's ``TestCase._setup_and_call`` runs ``_post_teardown`` (the
+    database flush of a ``TransactionTestCase``) after unittest's ``stopTest``
+    has already put the real ``sys.stdout`` back. If that teardown fails under
+    ``--buffer``, ``addError`` reads ``sys.stdout.getvalue()`` from the real
+    stream and raises ``AttributeError``. That escaped the runner and killed
+    the whole serial shard without naming the test (run 48683343345). Here the
+    error is reported against its test like any other, without captured output
+    because there is none left to attach.
+    """
+
+    def _exc_info_to_string(self, err, test):
+        if self.buffer and not hasattr(sys.stdout, "getvalue"):
+            self.buffer = False
+            try:
+                return super()._exc_info_to_string(err, test)
+            finally:
+                self.buffer = True
+        return super()._exc_info_to_string(err, test)
+
+
+def _teardown_safe(resultclass):
+    base = resultclass or unittest.TextTestResult
+    if issubclass(base, _TeardownSafeResultMixin):
+        return base
+    return type(f"TeardownSafe{base.__name__}", (_TeardownSafeResultMixin, base), {})
+
+
 class ResilientDiscoverRunner(DiscoverRunner):
     """``DiscoverRunner`` that defaults to serial, and survives parallel.
 
@@ -356,6 +388,10 @@ class ResilientDiscoverRunner(DiscoverRunner):
         """Override whatever ``--parallel`` asked for with the configured value."""
         super().__init__(*args, **kwargs)
         self.parallel = _configured_parallel(self.parallel)
+
+    def get_resultclass(self):
+        """Wrap Django's choice so a failed teardown can't crash the run."""
+        return _teardown_safe(super().get_resultclass())
 
     def run_suite(self, suite, **kwargs):
         """Keep Django's individual durations and also summarize module costs."""

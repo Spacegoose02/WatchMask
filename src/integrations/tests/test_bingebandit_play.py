@@ -91,6 +91,41 @@ class BingeBanditLibraryTests(TestCase):
             bingebandit.library_item_ids(self.user),
         )
 
+    def test_an_empty_answer_keeps_the_index_and_collection(self):
+        # A server that is rescanning or lost its media mount lists nothing.
+        # That must not remove every Play button and un-collect every title.
+        from app.models import CollectionEntry
+
+        self.account.sync_collection = True
+        self.account.save()
+        Item.objects.create(
+            media_id="603", source=Sources.TMDB.value,
+            media_type=MediaTypes.MOVIE.value, title="The Matrix", image="http://img",
+        )
+        BingeBanditLibraryItem.objects.create(
+            user=self.user, media_type=MediaTypes.MOVIE.value, tmdb_id="603",
+            library_name="Movies", item_id=10,
+        )
+        bingebandit.sync_collection(self.user, {(MediaTypes.MOVIE.value, "603")})
+
+        def empty_server(_self, path, params=None, timeout=30):
+            class Response:
+                def json(self):
+                    return {"id": 7} if path == "/me" else []
+
+            return Response()
+
+        with patch("integrations.bingebandit.BingeBanditClient._get", empty_server):
+            bingebandit.sync_library(self.account)
+
+        self.assertEqual(
+            bingebandit.library_item_ids(self.user),
+            {(MediaTypes.MOVIE.value, "603"): 10},
+        )
+        self.assertTrue(
+            CollectionEntry.objects.filter(user=self.user, item__media_id="603").exists(),
+        )
+
     def _button(self, media_type, tmdb_id):
         return self.client.get(
             reverse("bingebandit_play_button"),
